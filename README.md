@@ -25,6 +25,13 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 - Original signup/login validation and demo account flow. Login moved from `index.html` to `login.html`; `index.html` is now the homepage and `main.html` remains a compatibility redirect. The home screen shows only the username, and new demo sessions no longer store the password.
 - Local SVG illustrations with no third-party image, font, or framework dependencies.
 - Resource record adapter, loading/empty/error states with retry and explicit sample fallback, and details prepared for recorded conditions, tags, capacity, hours, coordinates, and active status.
+- Admin dashboard preview with resource view/add/edit/deactivate/reactivate, report moderation/restore, validation, and responsive navigation. Open **Admin preview** in the homepage footer or `/admin.html`.
+
+## Admin dashboard
+
+The admin workspace defaults to clearly labeled sample data. Its changes stay in memory for the current visit and reset on page reload; they do not affect the database or student directory. Resource forms use the existing schema fields and exact category enum names. Report moderation sets a preview moderation flag without deleting reports or changing recorded resource conditions.
+
+`public/js/admin-api-config.mjs` leaves all API callbacks unset. Future authenticated adapters can enable real reads and individual writes after a server session confirms admin access. Missing actions remain unavailable, failed writes are never presented as successful, and demo sign-in does not grant admin access. No admin HTTP routes are invented. See [the admin integration contract](frontend/ADMIN-INTEGRATION.md) for the callback boundary, field mappings, authorization requirements, pagination limits, and missing backend capabilities.
 
 ## Campus map
 

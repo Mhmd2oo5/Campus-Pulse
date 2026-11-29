@@ -85,3 +85,29 @@ Chromium browser checks passed on the static preview and isolated service-shaped
 - Existing search/category, saved-place, and recommendation flows passed regression checks. The final normal preview had no console errors.
 
 The separate fixture server remains outside the repository. No live MySQL records or actual geographic campus data were accessed. Safari and Firefox remain untested.
+
+## Admin dashboard — November 29, 2026
+
+All 46 frontend tests passed, including 14 new admin model/source tests. Syntax checks passed for every JavaScript module, and `git diff --check` passed. HTTP, module MIME, nonempty-file, duplicate HTML id, and local-link/fragment smoke checks passed for all 27 public files. No runtime dependencies, backend files, or demo account code changed.
+
+Chromium browser checks passed on the default preview and isolated callback fixtures served outside the repository:
+
+| Check | Observed result |
+| --- | --- |
+| Overview/navigation | Counts reflected 12 sample resources (11 active/one inactive) and five sample reports (three to review/two moderated). Section links, hash/reload state, quick actions, campus links, and skip navigation worked. |
+| Resource creation/editing | Add/edit updated only the admin preview. Required-field summaries focused correctly; individual fields exposed validation errors. Capacity zero, nullable values, seconds in opening times, and overnight hours survived editing. |
+| Numeric validation | Negative capacity, out-of-range latitude, and coordinates exceeding six decimal places were rejected. Form validation also handles native bad-input/step errors. |
+| Resource status | Deactivate/reactivate confirmations could be canceled without changes. Confirmed preview changes updated status and counts; focus returned to the replacement row action. |
+| Filtering | Search, exact database categories, and active/inactive status composed correctly. Empty results were explicit. The browser review found and fixed reset timing; both filter forms now reset fields and results together. |
+| Report moderation | Review, hide, restore, and status/search filters worked. Reports were retained; resource conditions stayed unchanged. When a report left the filtered view, focus returned to the page heading. |
+| Preview isolation | Feedback named the preview and denied database/student-directory changes. Reload restored samples. The normal source made no API requests in unit tests. |
+| Server loading and access | A delayed session showed loading rather than an empty state. Non-admin sessions were denied. Read failures/malformed rows showed error/retry without sample substitution; retry loaded valid rows. Truly empty resources/reports had separate states. |
+| Missing server actions | Read-only fixtures disabled add/status operations, provided a read-only resource dialog, and allowed report review while hiding unavailable moderation confirmation. |
+| Pending writes | Slow fixture writes showed busy labels, disabled repeat submission/cancel, and blocked Escape until completion. Confirmed full records updated the interface. |
+| Unconfirmed writes | Lost-response fixtures showed an error without success or optimistic changes. Further writes stayed disabled until refresh, which loaded the authoritative fixture state. The same behavior passed for resource edits and report moderation. |
+| Safe text/fallbacks | HTML-like names/tags/comments rendered as text, with no injected images/scripts. Missing resource references, authors, comments, and timestamps had honest fallbacks. |
+| Responsive layout | 320/390px phone, 768px tablet, and 1280px desktop passed. Resource rows became cards on phones; forms used one column. Schema-sized names/buildings/tags and long report comments did not cause horizontal overflow. Dialog content remained scrollable. |
+| Keyboard/accessibility | Escape dismissed idle dialogs and restored focus; validation summaries and error links focused the right controls. Skip navigation retained the selected section. Focus/disabled/backdrop CSS rules were checked after stylesheet formatting. |
+| Student-site regression | Map building selection plus search, resource details/Escape, saved/unsaved places, recommendations, and the new homepage admin link worked. No console errors were observed in the final normal preview. |
+
+The fixture callbacks simulate future API success/failure only; they are not application endpoints and are not committed. No production admin authentication, live database reads/writes, or backend moderation rules were exercised. See `frontend/ADMIN-INTEGRATION.md` for missing backend capabilities. Safari and Firefox remain untested.
