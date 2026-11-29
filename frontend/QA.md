@@ -37,3 +37,33 @@ HTTP smoke checks passed for all 16 pages/assets, JavaScript module content type
 - Recommendation preference controls are an interface preview. Unknown conditions do not receive a favorable score.
 - The retained account prototype stores demo credentials locally; server authentication is a separate backend requirement.
 - Browser tests used Chromium; Safari and Firefox have not been checked.
+
+## Resource integration preparation — November 29, 2026
+
+Verified against the schema and database services on `main`. No HTTP resource routes exist yet, so the real MySQL database was not contacted. The checked-in resource URL configuration remains unset and the normal page still shows the 12 sample resources.
+
+Automated checks: all 24 tests in `npm run test:frontend` passed. This includes database enum compatibility, row mapping, MySQL booleans, null/zero values, partial and overnight hours, malformed/duplicate records, Fetch errors and invalid JSON, timeout/cancellation, missing/mismatched details, and the no-network default preview. JavaScript syntax and diff checks passed. HTTP smoke checks passed for all 19 pages/assets, module content types, and a missing-file 404.
+
+Browser checks used the normal static frontend preview plus a separate local fixture server outside the repository. The fixture server substituted only frontend URL configuration and service-shaped JSON responses; it is not a backend implementation and is not included in the commit.
+
+| Scenario | Result |
+| --- | --- |
+| Sample regressions | 12 samples, combined search/category filtering, URL/reload persistence, name sorting, saved/reload/remove, empty/reset states passed |
+| Dialog focus | Fixed exact opener restoration after a render; both directory and recommendation “View details” controls regain focus after Escape |
+| Database-shaped rows | Four active fixtures shown; inactive fixture excluded; exact database categories mapped to existing filters |
+| Field display | Building, tags, capacity, 24-hour opening hours, coordinates and recorded condition displayed correctly; zero retained and null fields left unprovided |
+| Safe text rendering | HTML-like names/tags stayed text; no injected image element was created |
+| Updated details | A changed condition from the detail fixture replaced the collection value; freshness remained explicitly unavailable |
+| Loading | Busy/loading state shown while the collection or details were pending; no false empty message |
+| Collection failure and retry | Error stayed distinct from empty/sample mode; retry loaded the records |
+| Empty collection | Dedicated no-active-resources state, without an ineffective filter-reset action |
+| Sample fallback | Only the explicit preview button switched to 12 labeled samples; database/sample bookmarks stayed separate |
+| Detail failure | Error/retry worked; missing or deactivated resources were removed from visible results |
+| Canceled details | Closing a delayed detail and opening another resource kept the second resource's result |
+| No detail route configured | Details reused the collection record without guessing another URL |
+| Recommendations | Category/building matched; preference remained unverified with no fabricated live score |
+| Storage unavailable/full | Browsing and in-memory saving worked; saved changes survived a resource refresh during the visit |
+| Responsive text | At 390px, long schema-sized names/buildings/tags wrapped without clipped fields or horizontal overflow; 768px retained two columns |
+| Final normal preview | 12 labeled samples restored; no console errors observed |
+
+The account forms and backend files were not modified in this preparation. Live reports, authoritative freshness/estimation, secure HTTP sessions and scored recommendations still need backend endpoint contracts. Safari and Firefox remain untested.

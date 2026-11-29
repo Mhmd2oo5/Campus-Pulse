@@ -1650,6 +1650,86 @@ body: has(dialog[open]) {;
   font-size: .875rem;
 }
 
+.results-actions,
+.state-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.data-state {
+  padding: 32px 24px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f3f7f0;
+  color: var(--muted);
+}
+
+.data-state h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+
+.data-state p {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.error-state {
+  background: #fff5ef;
+  border-color: #e8d2c0;
+}
+
+.loading-indicator {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border: 2px solid #bbd0bc;
+  border-top-color: var(--green);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.condition-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.7;
+}
+
+.card-bottom > span,
+.resource-location,
+.feature-list > span,
+.detail-facts dd,
+.dialog-features li,
+.resource-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.feature-list > span {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.card-bottom {
+  flex-wrap: wrap;
+}
+
+@media(max-width:620px) {
+  .results-toolbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .results-actions {
+    margin-left: auto;
+  }
+}
+
 @media(prefers-reduced-motion:reduce) {
   html {
     scroll-behavior: auto;

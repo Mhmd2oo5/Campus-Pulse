@@ -1,4 +1,4 @@
-// Explicit preview fixtures. No resource API contract exists in this checkout.
+// Explicit preview fixtures. Backend services exist, but no HTTP routes expose them yet.
 export const categories = [
   { id: 'study', label: 'Study areas', singular: 'Study area', icon: 'book', note: 'Find your focus' },
   { id: 'labs', label: 'Computer labs', singular: 'Computer lab', icon: 'monitor', note: 'Plug into possibility' },
@@ -27,6 +27,8 @@ export const resources = sampleResources.map(resource => ({
   capacity: 'Not provided',
   active: true,
   condition: 'Unknown',
+  source: 'sample',
+  openingHours: 'Not provided',
 }));
 
 export const preferences = {
@@ -37,9 +39,10 @@ export const preferences = {
 };
 
 export function normalizeFilters(input = {}) {
+  const category = categories.find(category => category.id === input.category || category.singular === input.category);
   return {
     query: String(input.query || '').trim().slice(0, 200),
-    category: categories.some(category => category.id === input.category) ? input.category : 'all',
+    category: category?.id || 'all',
     sort: ['featured', 'name', 'category'].includes(input.sort) ? input.sort : 'featured',
     savedOnly: input.savedOnly === true,
   };

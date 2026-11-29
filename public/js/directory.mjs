@@ -1,4 +1,6 @@
-import { categories, resources, preferences, normalizeFilters, filterResources, recommendResources, parseSaved } from './directory-model.mjs';
+import { categories, preferences, normalizeFilters, filterResources, recommendResources, parseSaved } from './directory-model.mjs';
+import { resourceApi } from './resource-api-config.mjs';
+import { createResourceSource } from './resource-source.mjs';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
@@ -12,12 +14,21 @@ const icons = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.book}</svg>`;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const savedKey = 'cp_saved_resources';
+let source = createResourceSource(resourceApi);
+let resources = [];
+let loadState = 'loading';
+let listController;
+let listVersion = 0;
+let detailController;
+let detailVersion = 0;
+let detailId;
+let savedKey = 'cp_saved_resources';
 let saved = [];
-try { saved = parseSaved(localStorage.getItem(savedKey)); } catch { /* Continue with in-memory saves. */ }
+const memorySaved = new Map();
 let filters = normalizeFilters();
 let opener;
 let openerArea;
+let openerControl;
 const scrollToDirectory = () => $('#directory').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 
 function readUrl() {
@@ -41,29 +52,88 @@ function card(resource, compact = false) {
   const category = categories.find(item => item.id === resource.category);
   const isSaved = saved.includes(resource.id);
   return `<article class="resource-card${compact ? ' compact-card' : ''}">
-    <div class="card-art art-${escape(resource.category)}"><img src="assets/${escape(resource.art)}.svg" alt="" loading="lazy" width="600" height="320"><span class="sample-badge">Sample resource</span>
+    <div class="card-art art-${escape(resource.category)}"><img src="assets/${escape(resource.art)}.svg" alt="" loading="lazy" width="600" height="320"><span class="sample-badge">${resource.source === 'sample' ? 'Sample resource' : 'Resource illustration'}</span>
       <button class="save-button${isSaved ? ' is-saved' : ''}" type="button" data-save="${escape(resource.id)}" aria-pressed="${isSaved}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${escape(resource.name)}">${icon('bookmark')}</button>
     </div>
     <div class="card-body"><p class="category-label text-${escape(resource.category)}">${icon(category.icon)}${escape(category.singular)}</p>
       <h3><button type="button" class="title-button" data-details="${escape(resource.id)}">${escape(resource.name)}</button></h3>
       <p class="resource-location">${icon('pin')}${escape(resource.location)}</p>
       <div class="feature-list">${resource.features.slice(0, 2).map(feature => `<span>${escape(feature)}</span>`).join('')}</div>
-      <div class="card-bottom"><span>Condition: Unknown</span><button type="button" class="text-button" data-details="${escape(resource.id)}" aria-label="View details for ${escape(resource.name)}">View details</button></div>
+      <div class="card-bottom"><span>Recorded: ${escape(resource.condition)}</span><button type="button" class="text-button" data-details="${escape(resource.id)}" aria-label="View details for ${escape(resource.name)}">View details</button></div>
     </div></article>`;
 }
 
 function render() {
+  const ready = loadState === 'ready';
+  const sample = source.mode === 'sample';
   const filtered = filterResources(resources, filters, saved);
+  $('#directory-loading').hidden = loadState !== 'loading';
+  $('#directory-error').hidden = loadState !== 'error';
+  $('#resource-grid').setAttribute('aria-busy', String(loadState === 'loading'));
   $('#resource-grid').innerHTML = filtered.map(resource => card(resource)).join('');
-  $('#result-count').textContent = `${filtered.length} sample ${filtered.length === 1 ? 'resource' : 'resources'}${filters.query ? ` matching “${filters.query}”` : ''}`;
+  $('#result-count').textContent = ready ? `${filtered.length}${sample ? ' sample' : ''} ${filtered.length === 1 ? 'resource' : 'resources'}${filters.query ? ` matching “${filters.query}”` : ''}` : loadState === 'loading' ? 'Loading resources…' : 'Resources unavailable';
+  $('#source-title').textContent = sample ? 'Sample preview.' : 'Campus resources.';
+  $('#source-description').textContent = sample ? 'These examples are not live campus records. Conditions and opening hours have not been verified.' : 'Conditions reflect resource records. Recent report timestamps and freshness are not supplied yet.';
+  $('#footer-source').textContent = `Campus resource directory${sample ? ' · Sample preview' : ''}`;
+  $('#reload-resources').hidden = sample;
+  $('#reload-resources').disabled = loadState === 'loading';
   $('#directory-title').textContent = filters.savedOnly ? 'Your saved places.' : 'A place for every plan.';
-  $('#empty-state').hidden = filtered.length > 0;
-  $('#empty-title').textContent = filters.savedOnly && saved.length === 0 ? 'Your next favorite is waiting.' : 'No places found.';
-  $('#empty-description').textContent = filters.savedOnly && saved.length === 0 ? 'Save a resource with the bookmark button to find it here.' : 'Try a different search or clear your filters to explore every resource.';
+  $('#empty-state').hidden = !ready || filtered.length > 0;
+  const available = resources.some(resource => resource.active);
+  $('#empty-title').textContent = !available ? 'No campus resources available yet.' : filters.savedOnly && saved.length === 0 ? 'Your next favorite is waiting.' : 'No places found.';
+  $('#empty-description').textContent = !available ? 'Please check back later for active campus resources.' : filters.savedOnly && saved.length === 0 ? 'Save a resource with the bookmark button to find it here.' : 'Try a different search or clear your filters to explore every resource.';
+  $('#empty-reset').hidden = !available;
   $('#clear-filters').hidden = !filters.query && filters.category === 'all' && !filters.savedOnly && filters.sort === 'featured';
   $('#saved-count').textContent = saved.length;
   updateNavigation();
   document.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === filters.category)));
+  document.querySelectorAll('[data-category-count]').forEach(label => {
+    label.textContent = ready ? resources.filter(resource => resource.active && resource.category === label.dataset.categoryCount).length : '—';
+  });
+}
+
+function readSaved() {
+  savedKey = source.mode === 'sample' ? 'cp_saved_resources' : 'cp_saved_database_resources';
+  const activeResources = resources.filter(resource => resource.active);
+  if (memorySaved.has(savedKey)) {
+    saved = parseSaved(JSON.stringify(memorySaved.get(savedKey)), activeResources);
+  } else {
+    try { saved = parseSaved(localStorage.getItem(savedKey), activeResources); } catch { saved = []; }
+  }
+  memorySaved.set(savedKey, saved);
+}
+
+function updateLocations() {
+  const previous = $('#recommendation-location').value;
+  const buildings = [...new Set(resources.filter(resource => resource.active).map(resource => resource.building))].sort();
+  $('#recommendation-location').replaceChildren(new Option('Any building', 'all'), ...buildings.map(building => new Option(building, building)));
+  $('#recommendation-location').value = buildings.includes(previous) ? previous : 'all';
+}
+
+async function loadDirectory(preview = false) {
+  const version = ++listVersion;
+  listController?.abort();
+  listController = new AbortController();
+  if ($('#resource-dialog').open) $('#resource-dialog').close();
+  source = createResourceSource(preview ? {} : resourceApi);
+  resources = [];
+  saved = [];
+  loadState = 'loading';
+  render();
+  renderRecommendations();
+  try {
+    const loaded = await source.loadResources({ signal: listController.signal });
+    if (version !== listVersion) return;
+    resources = loaded;
+    loadState = 'ready';
+    readSaved();
+    updateLocations();
+  } catch {
+    if (version !== listVersion) return;
+    loadState = 'error';
+  }
+  render();
+  renderRecommendations();
 }
 
 function updateNavigation() {
@@ -82,6 +152,7 @@ function updateFilters(changes) {
 function toggleSaved(id) {
   if (!resources.some(resource => resource.id === id)) return;
   saved = saved.includes(id) ? saved.filter(value => value !== id) : [...saved, id];
+  memorySaved.set(savedKey, saved);
   let persisted = true;
   try { localStorage.setItem(savedKey, JSON.stringify(saved)); } catch { persisted = false; }
   render();
@@ -105,29 +176,95 @@ function openDetails(id, trigger) {
   const category = categories.find(item => item.id === resource.category);
   opener = trigger;
   openerArea = trigger.closest('#recommendation-grid') ? '#recommendation-grid' : '#resource-grid';
+  openerControl = trigger.classList.contains('title-button') ? '.title-button' : '.text-button';
   $('#dialog-art').src = `assets/${resource.art}.svg`;
   $('#dialog-category').textContent = category.singular;
   $('#dialog-title').textContent = resource.name;
   $('#dialog-location').textContent = resource.location;
+  $('#dialog-badge').textContent = resource.source === 'sample' ? 'Sample resource' : 'Resource illustration';
+  detailId = id;
+  $('#resource-dialog').showModal();
+  loadDetails(id);
+}
+
+function renderDetails(resource) {
+  $('#dialog-title').textContent = resource.name;
+  $('#dialog-location').textContent = resource.location;
+  $('#dialog-category').textContent = categories.find(category => category.id === resource.category).singular;
+  $('#dialog-art').src = `assets/${resource.art}.svg`;
   $('#dialog-description').textContent = resource.description;
   $('#dialog-capacity').textContent = resource.capacity;
-  $('#dialog-active').textContent = resource.active ? 'Active in sample directory' : 'Inactive';
+  $('#dialog-hours').textContent = resource.openingHours;
+  $('#dialog-condition').textContent = resource.condition;
+  $('#dialog-active').textContent = resource.source === 'sample' ? 'Active in sample directory' : 'Active';
+  $('#dialog-condition-note').textContent = resource.condition === 'Unknown' ? 'No current condition has been supplied.' : 'From the resource record. Report freshness is unavailable; this condition may be out of date.';
+  const coordinates = Number.isFinite(resource.latitude) && Number.isFinite(resource.longitude);
+  $('#dialog-coordinates-fact').hidden = !coordinates;
+  $('#dialog-coordinates').textContent = coordinates ? `${resource.latitude}, ${resource.longitude}` : '';
+  $('#dialog-note').textContent = resource.source === 'sample' ? 'Example information only. Confirm campus details before visiting.' : 'Resource information may change. Confirm campus details before visiting.';
+  $('#dialog-reports').textContent = resource.source === 'sample' ? 'No live reports are connected in this preview. Resource conditions have not been verified.' : 'Recent reports are not available here yet. The recorded condition does not establish report freshness.';
   $('#dialog-features').replaceChildren(...resource.features.map(feature => {
     const item = document.createElement('li');
     item.textContent = feature;
     return item;
   }));
+  if (!resource.features.length) {
+    const item = document.createElement('li');
+    item.textContent = 'No features provided';
+    $('#dialog-features').append(item);
+  }
   $('#dialog-save').dataset.save = resource.id;
   updateDialogSave(resource.id);
-  $('#resource-dialog').showModal();
+}
+
+async function loadDetails(id) {
+  const version = ++detailVersion;
+  detailController?.abort();
+  detailController = new AbortController();
+  $('#dialog-content').hidden = true;
+  $('#dialog-state').hidden = false;
+  $('#dialog-state').setAttribute('aria-busy', 'true');
+  $('#dialog-message').textContent = 'Loading resource details…';
+  $('#retry-details').hidden = true;
+  try {
+    const resource = await source.loadResource(id, { resources, signal: detailController.signal });
+    if (version !== detailVersion || !$('#resource-dialog').open) return;
+    if (!resource || !resource.active) {
+      resources = resources.filter(resource => resource.id !== id);
+      saved = saved.filter(savedId => savedId !== id);
+      updateLocations();
+      render();
+      renderRecommendations();
+      $('#dialog-message').textContent = 'This resource is no longer available in the directory.';
+      return;
+    }
+    resources = resources.map(item => item.id === id ? resource : item);
+    render();
+    updateLocations();
+    renderRecommendations();
+    renderDetails(resource);
+    $('#dialog-state').hidden = true;
+    $('#dialog-content').hidden = false;
+  } catch {
+    if (version !== detailVersion || !$('#resource-dialog').open) return;
+    $('#dialog-message').textContent = 'Resource details couldn’t be loaded. Please try again.';
+    $('#retry-details').hidden = false;
+  } finally {
+    if (version === detailVersion) $('#dialog-state').setAttribute('aria-busy', 'false');
+  }
 }
 
 function renderRecommendations() {
+  if (loadState !== 'ready') {
+    $('#recommendation-grid').replaceChildren();
+    $('#recommendation-status').textContent = loadState === 'loading' ? 'Loading places…' : 'Places are unavailable. Try reloading the directory.';
+    return;
+  }
   const category = $('#recommendation-category').value;
   const building = $('#recommendation-location').value;
   const matches = recommendResources(resources, { category, building });
   const preview = matches.slice(0, 2);
-  $('#recommendation-grid').innerHTML = preview.length ? preview.map(resource => card(resource, true)).join('') : '<p class="recommendation-empty">No sample resources match this building and category. Try any building.</p>';
+  $('#recommendation-grid').innerHTML = preview.length ? preview.map(resource => card(resource, true)).join('') : '<p class="recommendation-empty">No resources match this building and category. Try any building.</p>';
   $('#recommendation-status').textContent = `Showing ${preview.length} of ${matches.length} possible places · ${$('#recommendation-preference').value.toLowerCase()} preference unverified`;
 }
 
@@ -135,12 +272,9 @@ function updatePreferences() {
   $('#recommendation-preference').replaceChildren(...preferences[$('#recommendation-category').value].map(preference => new Option(preference, preference)));
 }
 
-for (const building of [...new Set(resources.map(resource => resource.building))].sort()) {
-  $('#recommendation-location').append(new Option(building, building));
-}
 updatePreferences();
 
-$('#category-grid').innerHTML = categories.map(category => `<button type="button" class="category-tile" data-category="${category.id}" aria-pressed="false"><span class="category-icon icon-${category.id}">${icon(category.icon)}</span><span><strong>${category.label}</strong><small>${category.note}</small></span><span class="category-total">${resources.filter(resource => resource.category === category.id).length}</span></button>`).join('');
+$('#category-grid').innerHTML = categories.map(category => `<button type="button" class="category-tile" data-category="${category.id}" aria-pressed="false"><span class="category-icon icon-${category.id}">${icon(category.icon)}</span><span><strong>${category.label}</strong><small>${category.note}</small></span><span class="category-total" data-category-count="${category.id}">—</span></button>`).join('');
 $('#category-filters').innerHTML = [{ id: 'all', label: 'All resources' }, ...categories].map(category => `<button type="button" class="filter-button" data-category="${category.id}" aria-pressed="${category.id === 'all'}">${category.label}</button>`).join('');
 
 document.addEventListener('click', event => {
@@ -182,6 +316,14 @@ function resetFilters() {
 }
 $('#clear-filters').addEventListener('click', resetFilters);
 $('#empty-reset').addEventListener('click', () => { resetFilters(); $('#directory-title').focus(); });
+async function reloadDirectory(preview = false) {
+  await loadDirectory(preview);
+  if (loadState === 'ready') $('#directory-title').focus({ preventScroll: true });
+}
+$('#retry-resources').addEventListener('click', () => reloadDirectory());
+$('#reload-resources').addEventListener('click', () => reloadDirectory());
+$('#preview-resources').addEventListener('click', () => reloadDirectory(true));
+$('#retry-details').addEventListener('click', () => { $('#dialog-close').focus(); loadDetails(detailId); });
 $('#saved-nav').addEventListener('click', () => { updateFilters({ savedOnly: true }); closeMenu(); });
 $('#explore-nav').addEventListener('click', () => { updateFilters({ savedOnly: false }); closeMenu(); });
 $('#for-you-nav').addEventListener('click', closeMenu);
@@ -191,9 +333,11 @@ $('#resource-dialog').addEventListener('click', event => {
   if (event.target === event.currentTarget && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) event.currentTarget.close();
 });
 $('#resource-dialog').addEventListener('close', () => {
+  ++detailVersion;
+  detailController?.abort();
   // The original opener may have been replaced when a saved state changed.
   const id = opener?.dataset.details;
-  (opener?.isConnected ? opener : document.querySelector(`${openerArea} [data-details="${id}"]`) || $('#directory-title')).focus({ preventScroll: true });
+  (opener?.isConnected ? opener : document.querySelector(`${openerArea} ${openerControl}[data-details="${id}"]`) || $('#directory-title')).focus({ preventScroll: true });
 });
 
 function closeMenu() {
@@ -211,7 +355,7 @@ document.addEventListener('keydown', event => {
 window.addEventListener('popstate', () => { readUrl(); render(); });
 window.addEventListener('hashchange', updateNavigation);
 window.addEventListener('storage', event => {
-  if (event.key === savedKey || event.key === null) { saved = parseSaved(event.newValue); render(); renderRecommendations(); if ($('#resource-dialog').open) updateDialogSave($('#dialog-save').dataset.save); }
+  if (loadState === 'ready' && (event.key === savedKey || event.key === null)) { saved = parseSaved(event.newValue, resources.filter(resource => resource.active)); memorySaved.set(savedKey, saved); render(); renderRecommendations(); if ($('#resource-dialog').open) updateDialogSave($('#dialog-save').dataset.save); }
 });
 
 try {
@@ -228,5 +372,4 @@ $('#logout-btn').addEventListener('click', () => {
   location.href = 'login.html';
 });
 readUrl();
-render();
-renderRecommendations();
+loadDirectory();

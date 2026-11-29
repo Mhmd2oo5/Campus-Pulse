@@ -1,6 +1,6 @@
 # Campus Pulse
 
-A campus resource platform built with HTML, CSS, and vanilla JavaScript. This branch implements the homepage and resource directory frontend.
+A campus resource platform built with HTML, CSS, and vanilla JavaScript, with MySQL-backed server services. The homepage and resource directory support sample preview and are prepared for the resource services' read-side fields.
 
 ## Preview the frontend
 
@@ -15,7 +15,7 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 ## What is included
 
 - Responsive homepage, desktop navigation, and collapsible mobile navigation.
-- Twelve clearly labeled sample resources: three each for study areas, computer labs, printers, and cafeterias.
+- Twelve clearly labeled sample resources: three each for study areas, computer labs, printers, and cafeterias. Preview remains the default until real HTTP resource routes are provided.
 - Search by name, building, description, and features; category filtering; sorting; result counts and empty states.
 - Search, category, sort, and saved-view filters preserved in the URL.
 - Resource details in a keyboard-accessible native dialog, with Escape dismissal and focus restoration.
@@ -23,16 +23,32 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 - Recommendation controls for category, building, and category-specific preference. The preview shows up to two compatible examples and explains its limits.
 - Original signup/login validation and demo account flow. Login moved from `index.html` to `login.html`; `index.html` is now the homepage and `main.html` remains a compatibility redirect. The home screen shows only the username, and new demo sessions no longer store the password.
 - Local SVG illustrations with no third-party image, font, or framework dependencies.
+- Resource record adapter, loading/empty/error states with retry and explicit sample fallback, and details prepared for recorded conditions, tags, capacity, hours, coordinates, and active status.
 
 ## Backend integration status
 
-The starting repository contains frontend account prototypes, a package manifest, and a lockfile. It has no Express entry point, REST route implementations, resource endpoint contracts, MySQL schema, or database seed files. No resource APIs can be connected from that source, and this frontend does not guess or call endpoints. Backend dependencies and the lockfile are unchanged.
+As of November 28, 2026, `backend/sql/schema.sql` defines users, resources, reports, and votes. `backend/services/` contains the corresponding database services. There is still no Express entry point, router/controller layer, or HTTP endpoint/response contract in the repository. Browser code cannot call CommonJS database services directly. No resource URLs are guessed or requested by default. Backend files, dependencies, and the lockfile are unchanged by the frontend preparation.
 
-`public/js/directory-model.mjs` owns explicit preview fixtures and pure directory helpers. These fixtures are not a database seed or verified campus data. All conditions are `Unknown`; capacity and opening hours remain unprovided. Active status refers only to inclusion in the sample directory. Preview recommendations match category/building, without assigning scores or treating unknown conditions as favorable. Preference ranking, report freshness, reports/votes, report submission, and the dashboard await backend contracts and later frontend work.
+`public/js/directory-model.mjs` owns explicit preview fixtures and pure directory helpers. These fixtures are not database seeds or verified campus data. Sample conditions are `Unknown`; capacity and opening hours remain unprovided. Recommendations match category/building only, without preference scores, even when a resource has a recorded condition.
 
-Once actual APIs are available, replace the fixture data source with Fetch calls using those documented routes and response fields. Add loading, empty, and retryable error states around those requests; preserve safe text rendering. Use the backend's authoritative session, report timestamps, active status, estimated conditions, and recommendation explanations rather than deriving live claims from preview fixtures.
+`public/js/resource-adapter.mjs` maps the existing service SELECT fields into the UI. Numeric ids become stable string ids; exact enum values (`Study area`, `Computer lab`, `Printer`, `Cafeteria`) map to the existing UI filter ids. MySQL boolean values control active-resource visibility. Nullable values stay unprovided rather than becoming fabricated defaults. `tags` is displayed as trimmed comma-separated text labels. `opening_hour`/`closing_hour` use 24-hour wall-clock labels, including partial/overnight hours; the UI does not infer whether a resource is open now. `max_capacity` preserves zero. Coordinates are optional. The schema has no description, floor, or image fields, so real records use an honest description fallback, building only, and local category illustrations.
 
-The retained account implementation uses browser-local demo credentials. It is not secure production authentication and does not implement the project's server sessions, password hashing, or roles. Those remain backend work. Only frontend navigation and password exposure on the former home screen were changed here.
+`current_condition` is shown as a **recorded condition**, not a verified live estimate. Neither `updated_at` nor a successful request proves observation freshness. A missing/blank condition stays `Unknown`. No client-side favorable score is assigned. Reports and freshness aggregation remain unconnected.
+
+`public/js/resource-source.mjs` provides the async data boundary. `public/js/resource-api-config.mjs` intentionally leaves `listUrl` and `detailUrl` unset. Once actual routes and response envelopes are agreed, configure the real same-origin collection URL and, optionally, a function returning the real detail URL for a database id. The current frontend adapter accepts a raw row array for a collection and a single row for details, matching the service return values; this is an internal adapter boundary, **not an assertion that an HTTP API already has that contract**. If the future HTTP API wraps its payload, adapt the source reader to its documented envelope.
+
+Configured requests use Fetch, same-origin credentials, a timeout, and cancellation. Loading, actual empty collections, request/validation errors, retry, and explicit sample fallback have separate UI states. Failed requests never silently become preview or empty results. With no detail URL, details use the already-loaded collection record without making up a route. With a configured detail URL, they handle loading, retry, missing/inactive records, changed conditions, and stale/closed requests. Sample bookmarks retain their existing storage key; database bookmarks use a separate key so numeric ids cannot collide with sample favorites.
+
+### Missing backend HTTP capabilities
+
+No URL paths are proposed here. To complete the integration, the backend needs:
+
+- A read-only collection endpoint wrapping `getAllResources`, with active-resource filtering, confirmed JSON envelope/pagination behavior, and documented search/category/building parameters. Category values must use the exact database enum strings.
+- A read-only resource detail endpoint wrapping `getResourceById(id, { includeInactive: false })`, with a defined not-found/inactive response and the same read-side field names.
+- Recent unmoderated reports and authoritative estimated conditions/freshness for details, based on the existing report services. The current resource record has no last-valid-report timestamp or estimation explanation.
+- HTTP session/authentication endpoints before replacing the demo account flow; recommendation endpoints/contracts before adding scored preference matches. These are follow-up capabilities, not routes this frontend invents.
+
+The retained account interface still uses browser-local demo credentials. Database user services now exist, but no HTTP authentication/session routes connect them to these forms. Production authentication, verification, and role enforcement require that backend layer. This frontend preparation preserves the existing account flow.
 
 ## Frontend checks
 
@@ -43,6 +59,6 @@ node --check public/js/directory-model.mjs
 node --check public/js/auth.js
 ```
 
-The automated suite covers fixture completeness, combined search/filter behavior, sorting, saved filters, malformed storage/URL values, inactive-resource exclusion, category-specific preferences, and compatible preview suggestions without fabricated scores.
+The automated suite covers the existing directory features plus actual schema enum compatibility, service row normalization, nullable/zero fields, MySQL booleans, hours, request errors/timeouts/cancellation, missing/mismatched details, default no-network sample mode, and same-origin URL configuration.
 
 Browser review covers phone/tablet/desktop layouts, mobile menu, search/category composition, empty/reset states, sorting, URL/reload persistence, bookmarking, details/Escape/focus restoration, recommendation controls, and the existing signup/login/logout flow. See `frontend/QA.md` for the recorded review and remaining integration limits.
