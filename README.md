@@ -16,14 +16,23 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 
 - Responsive homepage, desktop navigation, and collapsible mobile navigation.
 - Twelve clearly labeled sample resources: three each for study areas, computer labs, printers, and cafeterias. Preview remains the default until real HTTP resource routes are provided.
-- Search by name, building, description, and features; category filtering; sorting; result counts and empty states.
-- Search, category, sort, and saved-view filters preserved in the URL.
+- Search by name, building, description, and features; category/building filtering; sorting; result counts and empty states.
+- Search, category, building, sort, and saved-view filters preserved in the URL.
+- Interactive sample campus map with building selection, active listing counts, a building resource spotlight, and links to resource details and matching directory results.
 - Resource details in a keyboard-accessible native dialog, with Escape dismissal and focus restoration.
 - Browser-local saved places that survive reloads. Browsing still works if storage is unavailable.
 - Recommendation controls for category, building, and category-specific preference. The preview shows up to two compatible examples and explains its limits.
 - Original signup/login validation and demo account flow. Login moved from `index.html` to `login.html`; `index.html` is now the homepage and `main.html` remains a compatibility redirect. The home screen shows only the username, and new demo sessions no longer store the password.
 - Local SVG illustrations with no third-party image, font, or framework dependencies.
 - Resource record adapter, loading/empty/error states with retry and explicit sample fallback, and details prepared for recorded conditions, tags, capacity, hours, coordinates, and active status.
+
+## Campus map
+
+Open **Campus map** in the navigation or **Choose on map** beside the directory's building filter. Select a building to filter the existing directory and see its resources in the spotlight. Native buttons support Tab plus Enter/Space, expose selected state, and retain focus after updates. Opening a spotlight resource uses the existing details dialog; closing it returns focus to that resource.
+
+Map selection and the Building dropdown stay synchronized through the `building` URL parameter. Building selection combines with search, category, saved-place and sort filters. Map building counts show all active listings for that building; the spotlight explains how many match the current filters. **Clear other filters** keeps the building, **Show all buildings** clears only the building, and the directory's **Clear filters** resets the full filter set.
+
+The map always labels its positions as **sample locations**. It is an illustrative layout, not a geographic or navigational map. Building names and resources come from the currently loaded directory, including future database-backed records; no additional sample buildings are inserted. Active listings do not establish current availability. `campus-map-model.mjs` groups/filter records and `campus-map.mjs` renders the controls. The layout has no external map library, tile requests, geolocation permission, invented coordinates, distances, or backend routes. Verified campus building geometry/locations are still needed before replacing the sample layout with real geography.
 
 ## Backend integration status
 
@@ -59,6 +68,6 @@ node --check public/js/directory-model.mjs
 node --check public/js/auth.js
 ```
 
-The automated suite covers the existing directory features plus actual schema enum compatibility, service row normalization, nullable/zero fields, MySQL booleans, hours, request errors/timeouts/cancellation, missing/mismatched details, default no-network sample mode, and same-origin URL configuration.
+The automated suite covers the existing directory features plus actual schema enum compatibility, service row normalization, nullable/zero fields, MySQL booleans, hours, request errors/timeouts/cancellation, missing/mismatched details, default no-network sample mode, same-origin URL configuration, and map building grouping/filter composition.
 
 Browser review covers phone/tablet/desktop layouts, mobile menu, search/category composition, empty/reset states, sorting, URL/reload persistence, bookmarking, details/Escape/focus restoration, recommendation controls, and the existing signup/login/logout flow. See `frontend/QA.md` for the recorded review and remaining integration limits.

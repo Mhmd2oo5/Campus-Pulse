@@ -45,6 +45,7 @@ export function normalizeFilters(input = {}) {
     category: category?.id || 'all',
     sort: ['featured', 'name', 'category'].includes(input.sort) ? input.sort : 'featured',
     savedOnly: input.savedOnly === true,
+    building: typeof input.building === 'string' ? input.building.trim().slice(0, 120) : '',
   };
 }
 
@@ -55,6 +56,7 @@ export function filterResources(items, input, savedIds = []) {
     const category = categories.find(item => item.id === resource.category);
     const searchable = [resource.name, resource.location, category?.label, resource.description, ...resource.features].join(' ').toLocaleLowerCase();
     return resource.active && (filters.category === 'all' || resource.category === filters.category)
+      && (!filters.building || resource.building === filters.building)
       && (!filters.savedOnly || savedIds.includes(resource.id))
       && terms.every(term => searchable.includes(term));
   });

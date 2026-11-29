@@ -1,6 +1,8 @@
 import { categories, preferences, normalizeFilters, filterResources, recommendResources, parseSaved } from './directory-model.mjs';
 import { resourceApi } from './resource-api-config.mjs';
 import { createResourceSource } from './resource-source.mjs';
+import { createCampusMap } from './campus-map.mjs';
+import { groupBuildings } from './campus-map-model.mjs';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
@@ -30,21 +32,29 @@ let opener;
 let openerArea;
 let openerControl;
 const scrollToDirectory = () => $('#directory').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+const campusMap = createCampusMap({
+  onSelectBuilding: building => updateFilters({ building }),
+  onClearOtherFilters: () => {
+    $('#resource-search').value = '';
+    updateFilters({ query: '', category: 'all', savedOnly: false });
+  },
+});
 
 function readUrl() {
   const params = new URLSearchParams(location.search);
-  filters = normalizeFilters({ query: params.get('q'), category: params.get('category'), sort: params.get('sort'), savedOnly: params.get('view') === 'saved' });
+  filters = normalizeFilters({ query: params.get('q'), category: params.get('category'), sort: params.get('sort'), savedOnly: params.get('view') === 'saved', building: params.get('building') });
   $('#resource-search').value = filters.query;
   $('#sort-resources').value = filters.sort;
 }
 
 function writeUrl() {
   const url = new URL(location.href);
-  for (const key of ['q', 'category', 'sort', 'view']) url.searchParams.delete(key);
+  for (const key of ['q', 'category', 'sort', 'view', 'building']) url.searchParams.delete(key);
   if (filters.query) url.searchParams.set('q', filters.query);
   if (filters.category !== 'all') url.searchParams.set('category', filters.category);
   if (filters.sort !== 'featured') url.searchParams.set('sort', filters.sort);
   if (filters.savedOnly) url.searchParams.set('view', 'saved');
+  if (filters.building) url.searchParams.set('building', filters.building);
   history.replaceState(null, '', url);
 }
 
@@ -71,7 +81,7 @@ function render() {
   $('#directory-error').hidden = loadState !== 'error';
   $('#resource-grid').setAttribute('aria-busy', String(loadState === 'loading'));
   $('#resource-grid').innerHTML = filtered.map(resource => card(resource)).join('');
-  $('#result-count').textContent = ready ? `${filtered.length}${sample ? ' sample' : ''} ${filtered.length === 1 ? 'resource' : 'resources'}${filters.query ? ` matching “${filters.query}”` : ''}` : loadState === 'loading' ? 'Loading resources…' : 'Resources unavailable';
+  $('#result-count').textContent = ready ? `${filtered.length}${sample ? ' sample' : ''} ${filtered.length === 1 ? 'resource' : 'resources'}${filters.building ? ` in ${filters.building}` : ''}${filters.query ? ` matching “${filters.query}”` : ''}` : loadState === 'loading' ? 'Loading resources…' : 'Resources unavailable';
   $('#source-title').textContent = sample ? 'Sample preview.' : 'Campus resources.';
   $('#source-description').textContent = sample ? 'These examples are not live campus records. Conditions and opening hours have not been verified.' : 'Conditions reflect resource records. Recent report timestamps and freshness are not supplied yet.';
   $('#footer-source').textContent = `Campus resource directory${sample ? ' · Sample preview' : ''}`;
@@ -83,13 +93,21 @@ function render() {
   $('#empty-title').textContent = !available ? 'No campus resources available yet.' : filters.savedOnly && saved.length === 0 ? 'Your next favorite is waiting.' : 'No places found.';
   $('#empty-description').textContent = !available ? 'Please check back later for active campus resources.' : filters.savedOnly && saved.length === 0 ? 'Save a resource with the bookmark button to find it here.' : 'Try a different search or clear your filters to explore every resource.';
   $('#empty-reset').hidden = !available;
-  $('#clear-filters').hidden = !filters.query && filters.category === 'all' && !filters.savedOnly && filters.sort === 'featured';
+  $('#clear-filters').hidden = !filters.query && filters.category === 'all' && !filters.savedOnly && filters.sort === 'featured' && !filters.building;
   $('#saved-count').textContent = saved.length;
   updateNavigation();
   document.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === filters.category)));
   document.querySelectorAll('[data-category-count]').forEach(label => {
     label.textContent = ready ? resources.filter(resource => resource.active && resource.category === label.dataset.categoryCount).length : '—';
   });
+  const buildings = groupBuildings(resources).map(group => group.name);
+  const options = buildings.map(building => new Option(building, building));
+  if (filters.building && !buildings.includes(filters.building)) options.push(new Option(`${filters.building} (not currently listed)`, filters.building));
+  $('#building-filter').replaceChildren(new Option('All buildings', ''), ...options);
+  $('#building-filter').value = filters.building;
+  $('#building-filter').disabled = !ready;
+  $('#clear-building').hidden = !filters.building;
+  campusMap.render({ resources, filters, saved, loadState });
 }
 
 function readSaved() {
@@ -138,9 +156,11 @@ async function loadDirectory(preview = false) {
 
 function updateNavigation() {
   const forYou = location.hash === '#recommendations';
+  const map = location.hash === '#campus-map';
   $('#for-you-nav').setAttribute('aria-current', forYou ? 'location' : 'false');
-  $('#saved-nav').setAttribute('aria-current', !forYou && filters.savedOnly ? 'location' : 'false');
-  $('#explore-nav').setAttribute('aria-current', !forYou && !filters.savedOnly ? 'location' : 'false');
+  $('#map-nav').setAttribute('aria-current', map ? 'location' : 'false');
+  $('#saved-nav').setAttribute('aria-current', !forYou && !map && filters.savedOnly ? 'location' : 'false');
+  $('#explore-nav').setAttribute('aria-current', !forYou && !map && !filters.savedOnly ? 'location' : 'false');
 }
 
 function updateFilters(changes) {
@@ -175,8 +195,8 @@ function openDetails(id, trigger) {
   if (!resource) return;
   const category = categories.find(item => item.id === resource.category);
   opener = trigger;
-  openerArea = trigger.closest('#recommendation-grid') ? '#recommendation-grid' : '#resource-grid';
-  openerControl = trigger.classList.contains('title-button') ? '.title-button' : '.text-button';
+  openerArea = trigger.closest('#map-resources') ? '#map-resources' : trigger.closest('#recommendation-grid') ? '#recommendation-grid' : '#resource-grid';
+  openerControl = trigger.classList.contains('map-resource-link') ? '.map-resource-link' : trigger.classList.contains('title-button') ? '.title-button' : '.text-button';
   $('#dialog-art').src = `assets/${resource.art}.svg`;
   $('#dialog-category').textContent = category.singular;
   $('#dialog-title').textContent = resource.name;
@@ -305,6 +325,9 @@ $('#search-form').addEventListener('submit', event => {
 });
 $('#resource-search').addEventListener('input', () => updateFilters({ query: $('#resource-search').value }));
 $('#sort-resources').addEventListener('change', event => updateFilters({ sort: event.target.value }));
+$('#building-filter').addEventListener('change', event => updateFilters({ building: event.target.value }));
+$('#clear-building').addEventListener('click', () => { updateFilters({ building: '' }); $('#building-filter').focus(); });
+$('#map-view-directory').addEventListener('click', () => $('#directory-title').focus({ preventScroll: true }));
 $('#recommendation-category').addEventListener('change', () => { updatePreferences(); renderRecommendations(); });
 $('#recommendation-location').addEventListener('change', renderRecommendations);
 $('#recommendation-preference').addEventListener('change', renderRecommendations);
@@ -312,7 +335,7 @@ $('#recommendation-preference').addEventListener('change', renderRecommendations
 function resetFilters() {
   $('#resource-search').value = '';
   $('#sort-resources').value = 'featured';
-  updateFilters({ query: '', category: 'all', savedOnly: false, sort: 'featured' });
+  updateFilters({ query: '', category: 'all', savedOnly: false, sort: 'featured', building: '' });
 }
 $('#clear-filters').addEventListener('click', resetFilters);
 $('#empty-reset').addEventListener('click', () => { resetFilters(); $('#directory-title').focus(); });
@@ -327,6 +350,7 @@ $('#retry-details').addEventListener('click', () => { $('#dialog-close').focus()
 $('#saved-nav').addEventListener('click', () => { updateFilters({ savedOnly: true }); closeMenu(); });
 $('#explore-nav').addEventListener('click', () => { updateFilters({ savedOnly: false }); closeMenu(); });
 $('#for-you-nav').addEventListener('click', closeMenu);
+$('#map-nav').addEventListener('click', closeMenu);
 $('#dialog-close').addEventListener('click', () => $('#resource-dialog').close());
 $('#resource-dialog').addEventListener('click', event => {
   const bounds = event.currentTarget.getBoundingClientRect();
@@ -337,7 +361,7 @@ $('#resource-dialog').addEventListener('close', () => {
   detailController?.abort();
   // The original opener may have been replaced when a saved state changed.
   const id = opener?.dataset.details;
-  (opener?.isConnected ? opener : document.querySelector(`${openerArea} ${openerControl}[data-details="${id}"]`) || $('#directory-title')).focus({ preventScroll: true });
+  (opener?.isConnected ? opener : document.querySelector(`${openerArea} ${openerControl}[data-details="${id}"]`) || $(openerArea === '#map-resources' ? '#map-selection-title' : '#directory-title')).focus({ preventScroll: true });
 });
 
 function closeMenu() {

@@ -67,3 +67,21 @@ Browser checks used the normal static frontend preview plus a separate local fix
 | Final normal preview | 12 labeled samples restored; no console errors observed |
 
 The account forms and backend files were not modified in this preparation. Live reports, authoritative freshness/estimation, secure HTTP sessions and scored recommendations still need backend endpoint contracts. Safari and Firefox remain untested.
+
+## Interactive campus map — November 29, 2026
+
+All 32 frontend tests passed, including eight new map/building tests. Syntax and whitespace checks passed. No backend files or runtime dependencies were changed. The map uses the current directory data, and its layout remains explicitly labeled as sample locations.
+
+Chromium browser checks passed on the static preview and isolated service-shaped fixtures:
+
+- Six sample buildings and all 12 active sample resources grouped correctly. Dynamic database-shaped building names replaced the sample building list, and inactive records stayed excluded.
+- Enter/Space selected buildings, updated the directory and Building dropdown, and retained focus on the selected map button.
+- Search, category, saved-place, and sort filters combined with building selection. Building totals stayed distinct from filtered match counts.
+- Building/search URL state survived reloads. Unknown building links showed honest empty results and could be cleared.
+- Spotlight resource details opened correctly. Escape restored the exact map resource control; a missing resource updated counts and restored focus to the spotlight heading.
+- Clear-other-filters retained the building. Show-all-buildings cleared only the building. Full reset restored all resources. Map/directory links and mobile navigation worked.
+- Map loading, empty, unavailable, and explicit sample fallback states matched the directory's data state.
+- Phone widths 320/390px used two map columns, 768px used three with the spotlight below, and 1280px used a side-by-side spotlight. No horizontal overflow or clipped map labels was observed, including schema-sized long building names.
+- Existing search/category, saved-place, and recommendation flows passed regression checks. The final normal preview had no console errors.
+
+The separate fixture server remains outside the repository. No live MySQL records or actual geographic campus data were accessed. Safari and Firefox remain untested.

@@ -66,7 +66,7 @@ test('preference options are category-specific', () => {
 });
 
 test('malformed URL filters fall back safely', () => {
-  assert.deepEqual(model.normalizeFilters({ category: 'unknown', sort: '<script>', savedOnly: 'yes', query: '  hello  ' }), { category: 'all', sort: 'featured', savedOnly: false, query: 'hello' });
+  assert.deepEqual(model.normalizeFilters({ category: 'unknown', sort: '<script>', savedOnly: 'yes', query: '  hello  ' }), { category: 'all', sort: 'featured', savedOnly: false, query: 'hello', building: '' });
   assert.equal(model.normalizeFilters({ query: 'x'.repeat(1000) }).query.length, 200);
 });
 

@@ -8,6 +8,7 @@
   <title>Campus Pulse · Find your place</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/directory.css">
+  <link rel="stylesheet" href="css/campus-map.css">
   <script type="module" src="js/directory.mjs"></script>
 </head>
 <body>
@@ -18,6 +19,7 @@
       <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
         <a href="#directory" id="explore-nav" aria-current="page">Explore campus</a>
+        <a href="#campus-map" id="map-nav">Campus map</a>
         <a href="#recommendations" id="for-you-nav">For you</a>
         <a href="#directory" id="saved-nav">Saved <span class="count-badge" id="saved-count">0</span></a>
         <div class="account"><span id="account-user" hidden></span><a href="login.html" class="sign-in" id="account-link">Sign in</a><button type="button" class="sign-in" id="logout-btn" hidden>Log out</button></div>
@@ -44,10 +46,29 @@
       <div class="section-kicker"><h2 id="categories-title">What brings you here?</h2><span>A spot for every part of your day</span></div>
       <div class="category-grid" id="category-grid"></div>
     </section>
+    <section id="campus-map" class="campus-map-section" aria-labelledby="map-title">
+      <div class="section-heading"><div><p class="eyebrow">A CAMPUS TO EXPLORE</p><h2 id="map-title">Explore a little closer.</h2><p>Select a building to find its resources.</p></div><span class="map-preview-label">Sample locations</span></div>
+      <p class="map-layout-note" id="map-layout-note"><strong>Sample campus layout.</strong> Building positions are illustrative, not real campus locations. Counts show active directory listings, not live availability.</p>
+      <div class="campus-map-layout">
+        <div class="campus-map-visual">
+          <div class="map-visual-header"><span class="map-label">CAMPUS PULSE · ILLUSTRATED MAP</span><p id="map-summary" role="status" aria-live="polite">Loading buildings…</p></div>
+          <p id="map-state" class="map-state" role="status">Loading campus buildings…</p>
+          <div class="campus-map-canvas" id="campus-map-canvas" hidden><div class="map-green" aria-hidden="true"><span>Campus green</span></div><div id="campus-buildings" class="campus-buildings" role="group" aria-label="Select a campus building" aria-describedby="map-layout-note" aria-busy="true"></div></div>
+          <p class="map-instructions">Select a building. Use Tab, then Enter or Space with a keyboard.</p>
+        </div>
+        <aside class="map-building-panel" aria-labelledby="map-selection-title">
+          <p class="eyebrow">BUILDING SPOTLIGHT</p><h3 id="map-selection-title" tabindex="-1">Choose a building.</h3><p id="map-selection-description" role="status" aria-live="polite">Select a building to explore its resources.</p>
+          <ul class="map-resources" id="map-resources"></ul><p id="map-empty" class="map-empty" hidden></p>
+          <div class="map-panel-actions"><a class="primary-button" href="#directory" id="map-view-directory" hidden>View matching resources</a><button class="text-button" type="button" id="map-clear-other-filters" hidden>Clear other filters</button><button class="text-button" type="button" id="map-clear-building" hidden>Show all buildings</button></div>
+        </aside>
+      </div>
+      <noscript><p class="preview-notice">Enable JavaScript to select buildings on the sample campus map.</p></noscript>
+    </section>
     <section id="directory" class="directory-section" aria-labelledby="directory-title">
       <div class="section-heading"><div><p class="eyebrow">EXPLORE YOUR CAMPUS</p><h2 id="directory-title" tabindex="-1">A place for every plan.</h2><p>Discover spaces that help you do your thing.</p></div><a class="underlined-link" href="#recommendations">Help me choose</a></div>
       <div class="preview-notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong id="source-title">Sample preview.</strong> <span id="source-description">These examples are not live campus records. Conditions and opening hours have not been verified.</span></p></div>
       <div class="directory-toolbar"><div class="filter-group" id="category-filters" role="group" aria-label="Filter by resource category"></div><button type="button" class="text-button clear-filters" id="clear-filters" hidden>Clear filters</button></div>
+      <div class="building-filter-row"><label for="building-filter">Building</label><select id="building-filter"><option value="">All buildings</option></select><button type="button" class="text-button" id="clear-building" hidden>Clear building</button><a href="#campus-map">Choose on map</a></div>
       <div class="results-toolbar"><p id="result-count" role="status" aria-live="polite"></p><div class="results-actions"><button type="button" class="text-button" id="reload-resources" hidden>Refresh resources</button><div class="sort-label"><label for="sort-resources">Sort by</label><select id="sort-resources"><option value="featured">Featured</option><option value="name">Name: A–Z</option><option value="category">Category</option></select></div></div></div>
       <div id="directory-loading" class="data-state" role="status"><span class="loading-indicator" aria-hidden="true"></span>Loading campus resources…</div>
       <div id="directory-error" class="data-state error-state" role="alert" hidden><h3>Resources couldn’t be loaded.</h3><p>Please try again, or explore sample resources while the directory is unavailable.</p><div class="state-actions"><button type="button" class="primary-button" id="retry-resources">Try again</button><button type="button" class="secondary-button" id="preview-resources">View sample preview</button></div></div>
