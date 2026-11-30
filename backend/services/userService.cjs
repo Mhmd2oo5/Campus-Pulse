@@ -74,6 +74,20 @@ async function getVerificationStateByEmail(email) {
   return rows[0] || null;
 }
 
+async function isVerificationCodeExpired(userId) {
+  const [rows] = await pool.execute(
+    `SELECT
+       (verification_code_hash IS NULL
+        OR verification_expires_at IS NULL
+        OR verification_expires_at <= UTC_TIMESTAMP()) AS is_expired
+     FROM users
+     WHERE id = ?
+     LIMIT 1`,
+    [userId]
+  );
+  return !rows[0] || Boolean(rows[0].is_expired);
+}
+
 // ---------- SETTERS (CREATE) ----------
 
 async function createUser({
@@ -202,6 +216,27 @@ async function setEmailVerified(userId, isVerified = true) {
 
 // ---------- DELETE ----------
 
+async function deleteExpiredUnverifiedUserByEmail(email) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const [result] = await pool.execute(
+    `DELETE FROM users
+     WHERE email = ?
+       AND is_email_verified = FALSE
+       AND created_at <= (UTC_TIMESTAMP() - INTERVAL 1 HOUR)`,
+    [normalizedEmail]
+  );
+  return result.affectedRows > 0;
+}
+
+async function cleanupExpiredUnverifiedUsers() {
+  const [result] = await pool.execute(
+    `DELETE FROM users
+     WHERE is_email_verified = FALSE
+       AND created_at <= (UTC_TIMESTAMP() - INTERVAL 1 HOUR)`
+  );
+  return result.affectedRows;
+}
+
 async function deleteUserById(userId) {
   const [result] = await pool.execute(
     "DELETE FROM users WHERE id = ?",
@@ -215,6 +250,7 @@ module.exports = {
   getUserByEmail,
   getAllUsers,
   getVerificationStateByEmail,
+  isVerificationCodeExpired,
   createUser,
   setProfile,
   setPasswordHash,
@@ -222,5 +258,7 @@ module.exports = {
   setVerificationCode,
   incrementVerificationAttempts,
   setEmailVerified,
-  deleteUserById
+  deleteUserById,
+  deleteExpiredUnverifiedUserByEmail,
+  cleanupExpiredUnverifiedUsers
 };

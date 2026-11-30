@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Pulse - Verify Email</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="auth-container">
+    <h1>Campus Pulse</h1>
+    <h2>Verify Your Email</h2>
+    <p id="verify-target-email" class="switch-link"></p>
+
+    <form id="verify-form" novalidate>
+      <div class="form-group">
+        <label for="verify-code">6-Digit Verification Code</label>
+        <input
+          type="text"
+          id="verify-code"
+          name="code"
+          inputmode="numeric"
+          pattern="\d{6}"
+          maxlength="6"
+          required
+          autocomplete="one-time-code"
+          placeholder="123456"
+        >
+      </div>
+
+      <p id="verify-status" class="switch-link" aria-live="polite"></p>
+      <p id="verify-error" class="error-msg" aria-live="polite"></p>
+
+      <button type="submit" class="btn">Verify Account</button>
+    </form>
+
+    <button
+      type="button"
+      id="resend-code-btn"
+      class="btn btn-secondary"
+      style="width: 100%; max-width: none; margin-top: 0.75rem;"
+      disabled
+    >
+      Resend Code (120s)
+    </button>
+
+    <p class="switch-link">
+      <a href="login.html">Back to Log in</a> · <a href="signup.html">Sign up</a>
+    </p>
+  </main>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

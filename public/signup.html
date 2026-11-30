@@ -13,13 +13,52 @@
 
     <form id="signup-form" novalidate>
       <div class="form-group">
-        <label for="signup-username">Username</label>
-        <input type="text" id="signup-username" name="username" required minlength="3" autocomplete="username">
+        <label for="signup-first-name">First Name</label>
+        <input
+          type="text"
+          id="signup-first-name"
+          name="firstName"
+          required
+          maxlength="100"
+          autocomplete="given-name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="signup-last-name">Last Name</label>
+        <input
+          type="text"
+          id="signup-last-name"
+          name="lastName"
+          required
+          maxlength="100"
+          autocomplete="family-name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="signup-email">Email (@mail.aub.edu)</label>
+        <input
+          type="email"
+          id="signup-email"
+          name="email"
+          required
+          maxlength="255"
+          placeholder="name@mail.aub.edu"
+          autocomplete="email"
+        >
       </div>
 
       <div class="form-group">
         <label for="signup-password">Password</label>
-        <input type="password" id="signup-password" name="password" required minlength="6" autocomplete="new-password">
+        <input
+          type="password"
+          id="signup-password"
+          name="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+        >
       </div>
 
       <p id="signup-error" class="error-msg" aria-live="polite"></p>
@@ -31,7 +70,6 @@
       Already have an account? <a href="login.html">Log in</a>
     </p>
     <p class="switch-link"><a href="index.html">Explore campus resources</a></p>
-    <p class="switch-link">Account preview: uses this browser's temporary demo storage.</p>
   </main>
 
   <script src="js/auth.js"></script>
