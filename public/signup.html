@@ -3,75 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>Campus Pulse - Sign Up</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/auth.mjs"></script>
 </head>
 <body>
   <main class="auth-container">
-    <h1>Campus Pulse</h1>
+    <h1><a class="auth-brand" href="index.html">Campus Pulse</a></h1>
     <h2>Create Account</h2>
-
-    <form id="signup-form" novalidate>
+    <p class="auth-intro">Use your university email. We'll send a 6-digit code to verify it.</p>
+    <noscript><p class="error-msg">Enable JavaScript to submit this form.</p></noscript>
+    <form id="signup-form" data-auth-action="register" data-prefix="signup" novalidate>
+      <div id="signup-error" class="auth-error" role="alert" tabindex="-1" hidden></div>
       <div class="form-group">
-        <label for="signup-first-name">First Name</label>
-        <input
-          type="text"
-          id="signup-first-name"
-          name="firstName"
-          required
-          maxlength="100"
-          autocomplete="given-name"
-        >
+        <label for="signup-first-name">First name</label>
+        <input type="text" id="signup-first-name" name="firstName" required maxlength="100" autocomplete="given-name" aria-describedby="error-signup-first-name">
+        <small id="error-signup-first-name" class="field-error"></small>
       </div>
-
       <div class="form-group">
-        <label for="signup-last-name">Last Name</label>
-        <input
-          type="text"
-          id="signup-last-name"
-          name="lastName"
-          required
-          maxlength="100"
-          autocomplete="family-name"
-        >
+        <label for="signup-last-name">Last name</label>
+        <input type="text" id="signup-last-name" name="lastName" required maxlength="100" autocomplete="family-name" aria-describedby="error-signup-last-name">
+        <small id="error-signup-last-name" class="field-error"></small>
       </div>
-
       <div class="form-group">
-        <label for="signup-email">Email (@mail.aub.edu)</label>
-        <input
-          type="email"
-          id="signup-email"
-          name="email"
-          required
-          maxlength="255"
-          placeholder="name@mail.aub.edu"
-          autocomplete="email"
-        >
+        <label for="signup-email">University email</label>
+        <input type="email" id="signup-email" name="email" required maxlength="255" placeholder="name@mail.aub.edu" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="signup-email-help error-signup-email">
+        <small id="signup-email-help" class="field-help">Use your @mail.aub.edu email.</small><small id="error-signup-email" class="field-error"></small>
       </div>
-
       <div class="form-group">
         <label for="signup-password">Password</label>
-        <input
-          type="password"
-          id="signup-password"
-          name="password"
-          required
-          minlength="6"
-          autocomplete="new-password"
-        >
+        <input type="password" id="signup-password" name="password" required minlength="6" autocomplete="new-password" aria-describedby="signup-password-help error-signup-password">
+        <small id="signup-password-help" class="field-help">At least 6 characters.</small><small id="error-signup-password" class="field-error"></small>
       </div>
-
-      <p id="signup-error" class="error-msg" aria-live="polite"></p>
-
+      <p id="signup-status" class="auth-status" role="status"></p>
       <button type="submit" class="btn">Sign Up</button>
     </form>
-
-    <p class="switch-link">
-      Already have an account? <a href="login.html">Log in</a>
-    </p>
+    <p class="switch-link">Already have an account? <a href="login.html">Log in</a></p>
+    <p class="switch-link"><a href="verify-email.html">Already have a code? Verify email</a></p>
     <p class="switch-link"><a href="index.html">Explore campus resources</a></p>
   </main>
-
-  <script src="js/auth.js"></script>
 </body>
 </html>

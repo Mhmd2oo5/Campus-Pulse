@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/directory.css">
   <link rel="stylesheet" href="css/campus-map.css">
   <script type="module" src="js/directory.mjs"></script>
+  <script type="module" src="js/auth-home.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#directory">Skip to resources</a>
@@ -22,11 +23,12 @@
         <a href="#campus-map" id="map-nav">Campus map</a>
         <a href="#recommendations" id="for-you-nav">For you</a>
         <a href="#directory" id="saved-nav">Saved <span class="count-badge" id="saved-count">0</span></a>
-        <div class="account"><span id="account-user" hidden></span><a href="login.html" class="sign-in" id="account-link">Sign in</a><button type="button" class="sign-in" id="logout-btn" hidden>Log out</button></div>
+        <div class="account"><a href="login.html" class="sign-in" id="account-link">Sign in</a></div>
       </nav>
     </div>
   </header>
   <main class="page-shell">
+    <p id="auth-session-notice" class="auth-session-notice" role="status" hidden>Sign-in sessions are not available yet. You can browse campus resources, but this version cannot keep you signed in.</p>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="small-pulse" aria-hidden="true">✳</span> A LITTLE LESS SEARCHING. A LOT MORE CAMPUS.</p>

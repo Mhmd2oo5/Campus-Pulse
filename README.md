@@ -22,7 +22,7 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 - Resource details in a keyboard-accessible native dialog, with Escape dismissal and focus restoration.
 - Browser-local saved places that survive reloads. Browsing still works if storage is unavailable.
 - Recommendation controls for category, building, and category-specific preference. The preview shows up to two compatible examples and explains its limits.
-- Original signup/login validation and demo account flow. Login moved from `index.html` to `login.html`; `index.html` is now the homepage and `main.html` remains a compatibility redirect. The home screen shows only the username, and new demo sessions no longer store the password.
+- Signup, six-digit email verification/resend, and login forms connected to the existing authentication APIs. Browser-local demo authentication has been removed. The current backend checks credentials but does not establish a session; the frontend reports that limitation and stays signed out.
 - Local SVG illustrations with no third-party image, font, or framework dependencies.
 - Resource record adapter, loading/empty/error states with retry and explicit sample fallback, and details prepared for recorded conditions, tags, capacity, hours, coordinates, and active status.
 - Admin dashboard preview with resource view/add/edit/deactivate/reactivate, report moderation/restore, validation, and responsive navigation. Open **Admin preview** in the homepage footer or `/admin.html`.
@@ -31,7 +31,13 @@ Open <http://127.0.0.1:4173>. Set `PORT` to use another local port. Serve `publi
 
 The admin workspace defaults to clearly labeled sample data. Its changes stay in memory for the current visit and reset on page reload; they do not affect the database or student directory. Resource forms use the existing schema fields and exact category enum names. Report moderation sets a preview moderation flag without deleting reports or changing recorded resource conditions.
 
-`public/js/admin-api-config.mjs` leaves all API callbacks unset. Future authenticated adapters can enable real reads and individual writes after a server session confirms admin access. Missing actions remain unavailable, failed writes are never presented as successful, and demo sign-in does not grant admin access. No admin HTTP routes are invented. See [the admin integration contract](frontend/ADMIN-INTEGRATION.md) for the callback boundary, field mappings, authorization requirements, pagination limits, and missing backend capabilities.
+`public/js/admin-api-config.mjs` leaves all API callbacks unset. Future authenticated adapters can enable real reads and individual writes after a server session confirms admin access. Missing actions remain unavailable, failed writes are never presented as successful, and browser storage cannot grant admin access. No admin HTTP routes are invented. See [the admin integration contract](frontend/ADMIN-INTEGRATION.md) for the callback boundary, field mappings, authorization requirements, pagination limits, and missing backend capabilities.
+
+## Signup, verification, and login
+
+Run the configured backend with `node backend/server.cjs` and open its printed URL (port 3000 by default) to use the real same-origin APIs. The separate frontend preview server is static only. Forms POST to the existing `/api/auth/register`, `/api/auth/verify-email`, `/api/auth/resend-code`, and `/api/auth/login` routes. Signup uses first name, last name, university email, and password. Verification/resend respect the backend's 120-second cooldown and response-provided wait times. Loading states, focused validation errors, response errors, and explicit success feedback are included.
+
+Passwords and verification codes are never saved in browser storage. Only pending email/cooldown metadata may be retained; obsolete demo credentials and local user identities are removed without touching saved campus places. Verification does not sign a user in. Successful login responses redirect to the homepage, where a notice explains that persistent sign-in is unavailable: the current backend returns a user record but creates no secure session. The UI does not fabricate a user identity or administrator role. Session creation, session-status/logout APIs, and server authorization remain backend dependencies. See [the authentication integration notes](frontend/AUTH-INTEGRATION.md) for contracts and safe test details.
 
 ## Campus map
 
@@ -43,7 +49,7 @@ The map always labels its positions as **sample locations**. It is an illustrati
 
 ## Backend integration status
 
-As of November 28, 2026, `backend/sql/schema.sql` defines users, resources, reports, and votes. `backend/services/` contains the corresponding database services. There is still no Express entry point, router/controller layer, or HTTP endpoint/response contract in the repository. Browser code cannot call CommonJS database services directly. No resource URLs are guessed or requested by default. Backend files, dependencies, and the lockfile are unchanged by the frontend preparation.
+As of November 30, 2026, `backend/sql/schema.sql` defines users, resources, reports, and votes. `backend/services/` contains their database services, and `backend/server.cjs` serves the frontend plus the four authentication POST routes. Resource, report, and admin HTTP endpoints are still absent. Browser code cannot call CommonJS database services directly. No resource URLs are guessed or requested by default. Backend files, dependencies, and the lockfile are unchanged by this frontend integration.
 
 `public/js/directory-model.mjs` owns explicit preview fixtures and pure directory helpers. These fixtures are not database seeds or verified campus data. Sample conditions are `Unknown`; capacity and opening hours remain unprovided. Recommendations match category/building only, without preference scores, even when a resource has a recorded condition.
 
@@ -62,9 +68,9 @@ No URL paths are proposed here. To complete the integration, the backend needs:
 - A read-only collection endpoint wrapping `getAllResources`, with active-resource filtering, confirmed JSON envelope/pagination behavior, and documented search/category/building parameters. Category values must use the exact database enum strings.
 - A read-only resource detail endpoint wrapping `getResourceById(id, { includeInactive: false })`, with a defined not-found/inactive response and the same read-side field names.
 - Recent unmoderated reports and authoritative estimated conditions/freshness for details, based on the existing report services. The current resource record has no last-valid-report timestamp or estimation explanation.
-- HTTP session/authentication endpoints before replacing the demo account flow; recommendation endpoints/contracts before adding scored preference matches. These are follow-up capabilities, not routes this frontend invents.
+- Secure session establishment plus session-status/logout and authorization capabilities before showing persistent signed-in state; recommendation endpoints/contracts before adding scored preference matches. These are follow-up capabilities, not routes this frontend invents.
 
-The retained account interface still uses browser-local demo credentials. Database user services now exist, but no HTTP authentication/session routes connect them to these forms. Production authentication, verification, and role enforcement require that backend layer. This frontend preparation preserves the existing account flow.
+The account forms now use the existing authentication HTTP routes. Browser-local demo credentials and user state have been removed; a login JSON response alone is not treated as a session.
 
 ## Frontend checks
 
@@ -72,9 +78,10 @@ The retained account interface still uses browser-local demo credentials. Databa
 npm run test:frontend
 node --check public/js/directory.mjs
 node --check public/js/directory-model.mjs
-node --check public/js/auth.js
+node --check public/js/auth.mjs
+node --check public/js/auth-api.mjs
 ```
 
-The automated suite covers the existing directory features plus actual schema enum compatibility, service row normalization, nullable/zero fields, MySQL booleans, hours, request errors/timeouts/cancellation, missing/mismatched details, default no-network sample mode, same-origin URL configuration, and map building grouping/filter composition.
+The automated suite covers directory/map/admin features, resource/schema compatibility, and authentication routes/payloads, validation, cooldowns, storage safety, response failures, timeouts, and cancellation.
 
-Browser review covers phone/tablet/desktop layouts, mobile menu, search/category composition, empty/reset states, sorting, URL/reload persistence, bookmarking, details/Escape/focus restoration, recommendation controls, and the existing signup/login/logout flow. See `frontend/QA.md` for the recorded review and remaining integration limits.
+Browser review covers phone/tablet/desktop layouts, navigation, directory/map/saved places/details/recommendations/admin regressions, and signup/verification/resend/login against isolated fixtures without real accounts or emails. See `frontend/QA.md` for the recorded review and remaining integration limits.

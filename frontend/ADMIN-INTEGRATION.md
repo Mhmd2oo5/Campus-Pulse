@@ -10,7 +10,7 @@ The preview supports resource search/category/status filters, add/edit forms, de
 
 ## Internal adapter contract
 
-The repository has database services but no HTTP entry point, routes, controllers, session contract, or admin authorization middleware. No HTTP URLs are guessed. Browser modules must not import database services or database credentials.
+The repository now has an Express entry point and registration/verification/login routes, but no resource/report/admin HTTP routes, secure session contract, or admin authorization middleware. The login response alone does not establish administrator access. No admin HTTP URLs are guessed. Browser modules must not import database services or database credentials.
 
 Once real authenticated HTTP contracts exist, implement their adapters in `admin-api-config.mjs`. This table defines the frontend callback boundary; it does **not** claim these HTTP endpoints exist or prescribe their URL/envelope design. Each callback returns a Promise and receives an AbortSignal in its final options argument.
 
@@ -38,7 +38,7 @@ The existing `setResourceActiveStatus` and `setReportModerated` database functio
 
 Configuring any callback switches the source to server mode. It must first obtain an authenticated admin session, then successfully load and validate both collections before enabling mutations. Missing write callbacks stay unavailable, with records still viewable. Session/read failures show a dedicated error and retry, with no sample substitution. Requests time out after ten seconds and pass cancellation signals to adapters. Adapters must honor signals and map documented HTTP failures to rejected Promises.
 
-The frontend's session check controls presentation only. Every future backend read/write must enforce administrator authorization. The existing browser-local demo login is not an admin credential and is never consulted by this dashboard. Do not deploy a server adapter that accepts a role flag or identity supplied by the browser as proof of access. Authenticated HTTP requests must follow the backend's agreed session and CSRF protections.
+The frontend's session check controls presentation only. Every future backend read/write must enforce administrator authorization. Browser-local demo authentication has been removed; the current login API returns a user record without creating a server session. That record is never used to unlock this dashboard. Do not deploy a server adapter that accepts a role flag or identity supplied by the browser as proof of access. Authenticated HTTP requests must follow the backend's agreed session and CSRF protections.
 
 The remaining backend capabilities are:
 

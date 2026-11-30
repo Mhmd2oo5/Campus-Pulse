@@ -111,3 +111,29 @@ Chromium browser checks passed on the default preview and isolated callback fixt
 | Student-site regression | Map building selection plus search, resource details/Escape, saved/unsaved places, recommendations, and the new homepage admin link worked. No console errors were observed in the final normal preview. |
 
 The fixture callbacks simulate future API success/failure only; they are not application endpoints and are not committed. No production admin authentication, live database reads/writes, or backend moderation rules were exercised. See `frontend/ADMIN-INTEGRATION.md` for missing backend capabilities. Safari and Firefox remain untested.
+
+## Authentication integration — November 30, 2026
+
+### Frontend tests
+
+All 62 frontend tests passed, including 16 new authentication tests. JavaScript syntax checks and `git diff --check` passed. HTTP/nonempty-file/module-MIME, duplicate HTML id, and local-link/fragment checks passed for all 32 public files. Backend/database code, package dependencies, and the lockfile were unchanged by this frontend work.
+
+The auth tests cover university email/name/password/code validation, leading-zero codes, exact existing route and payload contracts, no calls for invalid input, response validation, actionable error statuses, cooldown arithmetic, 429/success wait values, network failure, timeout (including stalled JSON reads), cancellation, storage failures, metadata allowlisting, and removal of obsolete demo data while preserving saved places. Successful login responses discard user/role fields instead of creating client-side login state.
+
+### Browser checks
+
+Chromium checks used a separate local fixture server outside the repository. It does not connect to MySQL or a mail service; the recorded fixture summary confirmed **zero real accounts created and zero real emails sent**. No real backend POSTs were made during QA.
+
+| Check | Observed result |
+| --- | --- |
+| Signup | Four required fields, university email and password validation, focused summaries/error links, busy/disabled submission, secret-field clearing, duplicate-account error, and successful verification redirect passed. |
+| Verification | Missing-code validation, incorrect-code attempts feedback, expired-code feedback, registration expiry, locked attempts, leading-zero code submission, success feedback/focus, and login link passed. Verification did not sign in or unlock admin actions. |
+| Resend | No automatic request on page load or countdown expiry. Fixture 429 wait and successful 120-second cooldown disabled resend, survived reload, and resumed after back/forward navigation. An uncertain offline request prompted inbox checking and a conservative wait. |
+| Login | Invalid credentials showed an error and re-enabled submission. The 403 verification-required response opened verification without making a frontend resend request. Accepted credentials redirected to the homepage's explicit session-limitation notice, with Sign in retained and no greeting or fake logout. |
+| Storage recovery | Blocked-storage login still reached campus browsing. A blocked signup storage write initially exposed stale pending-email reuse; it was fixed by explicitly requesting the email again while retaining the initial wait. Entered pending email/cooldown could then survive reload when storage was available. |
+| History/secrets | Submitted password/code fields were cleared. Cooldown rendering restarted on history restoration. Unit tests verified that stored convenience state contains only email/deadline, never passwords, codes, user objects, or roles. |
+| Error safety | Malformed HTML responses remained errors; HTML-like backend messages rendered as text with no injected images. No unhandled console errors were observed on the final normal static preview. |
+| Responsive layout | Authentication layouts were reviewed at 320/390px phone, 768px tablet, and 1280px desktop sizes. Cards/forms/error text stayed within the viewport; tall cards remained scrollable. Numeric input mode was present for the six-digit code. |
+| Existing frontend | Map building plus search composition, 12-resource directory/reset, detail dialog/Escape, save/unsave, recommendations, mobile menu/Sign in, and homepage admin link passed. Admin resource creation and report hide/reset still worked in their labeled preview. Legacy user fixtures never produced a signed-in greeting or real admin access. |
+
+`backend/server.cjs` and `backend/routes/auth.cjs` were inspected: login currently verifies credentials but creates no server-side session, cookie, or token. Therefore persistent login, authenticated session recovery/logout, and real administrator access remain unimplemented backend dependencies, described in `AUTH-INTEGRATION.md`. Real email delivery and production session behavior were intentionally not exercised. Safari and Firefox remain untested.

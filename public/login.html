@@ -3,50 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>Campus Pulse - Log In</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/auth.mjs"></script>
 </head>
 <body>
   <main class="auth-container">
-    <h1>Campus Pulse</h1>
+    <h1><a class="auth-brand" href="index.html">Campus Pulse</a></h1>
     <h2>Log In</h2>
-
-    <form id="login-form" novalidate>
+    <p class="auth-note">Sign-in sessions are not available yet. You can check your credentials and browse campus resources, but this version cannot keep you signed in.</p>
+    <noscript><p class="error-msg">Enable JavaScript to submit this form.</p></noscript>
+    <form id="login-form" data-auth-action="login" data-prefix="login" novalidate>
+      <div id="login-error" class="auth-error" role="alert" tabindex="-1" hidden></div>
       <div class="form-group">
-        <label for="login-email">Email (@mail.aub.edu)</label>
-        <input
-          type="email"
-          id="login-email"
-          name="email"
-          required
-          maxlength="255"
-          placeholder="name@mail.aub.edu"
-          autocomplete="email"
-        >
+        <label for="login-email">University email</label>
+        <input type="email" id="login-email" name="email" required maxlength="255" placeholder="name@mail.aub.edu" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="login-email-help error-login-email">
+        <small id="login-email-help" class="field-help">Use your @mail.aub.edu email.</small><small id="error-login-email" class="field-error"></small>
       </div>
-
       <div class="form-group">
         <label for="login-password">Password</label>
-        <input
-          type="password"
-          id="login-password"
-          name="password"
-          required
-          autocomplete="current-password"
-        >
+        <input type="password" id="login-password" name="password" required autocomplete="current-password" aria-describedby="error-login-password">
+        <small id="error-login-password" class="field-error"></small>
       </div>
-
-      <p id="login-error" class="error-msg" aria-live="polite"></p>
-
+      <p id="login-status" class="auth-status" role="status"></p>
       <button type="submit" class="btn">Log In</button>
     </form>
-
-    <p class="switch-link">
-      Don't have an account? <a href="signup.html">Sign up</a>
-    </p>
+    <p class="switch-link">Don't have an account? <a href="signup.html">Sign up</a></p>
+    <p class="switch-link"><a href="verify-email.html">Verify email or request a code</a></p>
     <p class="switch-link"><a href="index.html">Explore campus resources</a></p>
   </main>
-
-  <script src="js/auth.js"></script>
 </body>
 </html>

@@ -382,18 +382,5 @@ window.addEventListener('storage', event => {
   if (loadState === 'ready' && (event.key === savedKey || event.key === null)) { saved = parseSaved(event.newValue, resources.filter(resource => resource.active)); memorySaved.set(savedKey, saved); render(); renderRecommendations(); if ($('#resource-dialog').open) updateDialogSave($('#dialog-save').dataset.save); }
 });
 
-try {
-  const user = JSON.parse(sessionStorage.getItem('cp_current_user') || 'null');
-  if (typeof user?.username === 'string') {
-    $('#account-link').hidden = true;
-    $('#account-user').textContent = `Hi, ${user.username}`;
-    $('#account-user').hidden = false;
-    $('#logout-btn').hidden = false;
-  }
-} catch { /* A missing or malformed demo session does not block browsing. */ }
-$('#logout-btn').addEventListener('click', () => {
-  try { sessionStorage.removeItem('cp_current_user'); } catch { /* The demo session is already unavailable. */ }
-  location.href = 'login.html';
-});
 readUrl();
 loadDirectory();

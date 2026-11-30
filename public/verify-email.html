@@ -3,52 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>Campus Pulse - Verify Email</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/auth.mjs"></script>
 </head>
 <body>
   <main class="auth-container">
-    <h1>Campus Pulse</h1>
+    <h1><a class="auth-brand" href="index.html">Campus Pulse</a></h1>
     <h2>Verify Your Email</h2>
-    <p id="verify-target-email" class="switch-link"></p>
-
-    <form id="verify-form" novalidate>
+    <p class="auth-intro">Enter the code sent to your university email. Codes expire after 10 minutes. Complete verification within 1 hour of registration.</p>
+    <noscript><p class="error-msg">Enable JavaScript to verify your email.</p></noscript>
+    <form id="verify-form" data-auth-action="verify" data-prefix="verify" novalidate>
+      <div id="verify-error" class="auth-error" role="alert" tabindex="-1" hidden></div>
       <div class="form-group">
-        <label for="verify-code">6-Digit Verification Code</label>
-        <input
-          type="text"
-          id="verify-code"
-          name="code"
-          inputmode="numeric"
-          pattern="\d{6}"
-          maxlength="6"
-          required
-          autocomplete="one-time-code"
-          placeholder="123456"
-        >
+        <label for="verify-email">University email</label>
+        <input type="email" id="verify-email" name="email" required maxlength="255" placeholder="name@mail.aub.edu" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="verify-email-help error-verify-email">
+        <small id="verify-email-help" class="field-help">Enter or confirm the @mail.aub.edu address you registered.</small><small id="error-verify-email" class="field-error"></small>
       </div>
-
-      <p id="verify-status" class="switch-link" aria-live="polite"></p>
-      <p id="verify-error" class="error-msg" aria-live="polite"></p>
-
-      <button type="submit" class="btn">Verify Account</button>
+      <div class="form-group">
+        <label for="verify-code">6-digit verification code</label>
+        <input type="text" id="verify-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="123456" aria-describedby="verify-code-help error-verify-code">
+        <small id="verify-code-help" class="field-help">Use the newest code. Incorrect attempts are limited by the server.</small><small id="error-verify-code" class="field-error"></small>
+      </div>
+      <p id="verify-status" class="auth-status" role="status"></p>
+      <button type="submit" class="btn">Verify email</button>
     </form>
-
-    <button
-      type="button"
-      id="resend-code-btn"
-      class="btn btn-secondary"
-      style="width: 100%; max-width: none; margin-top: 0.75rem;"
-      disabled
-    >
-      Resend Code (120s)
-    </button>
-
-    <p class="switch-link">
-      <a href="login.html">Back to Log in</a> · <a href="signup.html">Sign up</a>
-    </p>
+    <button type="button" id="resend-code-btn" class="btn btn-secondary resend-button" aria-describedby="resend-help">Resend Code</button>
+    <p id="resend-help" class="field-help resend-help">Request another code if the previous one has expired or did not arrive. Check spam first.</p>
+    <div id="verify-success" class="auth-success" tabindex="-1" hidden><strong>Email verified.</strong><p>Verification does not sign you in. You can now check your credentials.</p><a href="login.html">Continue to Log in</a></div>
+    <p class="switch-link"><a href="login.html">Back to Log in</a> · <a href="signup.html">Sign up</a></p>
+    <p class="switch-link"><a href="index.html">Explore campus resources</a></p>
   </main>
-
-  <script src="js/auth.js"></script>
 </body>
 </html>

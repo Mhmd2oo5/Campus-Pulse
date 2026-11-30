@@ -1,6 +1,9 @@
 import { adminCategories, filterAdminResources, filterAdminReports, validateResource } from './admin-model.mjs';
 import { createAdminSource } from './admin-source.mjs';
 import { adminApi } from './admin-api-config.mjs';
+import { clearLegacyAuth } from './auth-state.mjs';
+
+clearLegacyAuth();
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
