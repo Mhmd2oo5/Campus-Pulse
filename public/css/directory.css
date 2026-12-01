@@ -1752,3 +1752,21 @@ body: has(dialog[open]) {;
     transform: none;
   }
 }
+
+.sign-out {
+  background: #c62828;
+  color: #fff;
+  padding: 10px 23px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.sign-out:hover {
+  background: #9e1b1b;
+  text-decoration: none;
+}

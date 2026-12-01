@@ -168,7 +168,7 @@ form.addEventListener('submit', async event => {
       status.textContent = 'Your credentials were accepted. Opening campus browsing…';
       // No server session is established by the current route. The homepage
       // remains signed out and explains the limitation, even for admin users.
-      location.assign('index.html?auth=session-required');
+      location.assign('index.html');
     }
   } catch (error) {
     status.textContent = '';

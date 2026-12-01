@@ -111,6 +111,27 @@ async function load() {
   $('#refresh-workspace').disabled = true;
   $('#notice').hidden = true;
   try {
+    const meRes = await fetch('/api/auth/me', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: loadController.signal
+    });
+    if (generation !== state.generation) return;
+    if (!meRes.ok) {
+      $('#refresh-workspace').disabled = false;
+      location.replace('login.html');
+      return;
+    }
+    const meData = await meRes.json();
+    if (generation !== state.generation) return;
+    if (!meData?.authenticated || meData.user?.is_admin !== true) {
+      $('#refresh-workspace').disabled = false;
+      location.replace('index.html');
+      return;
+    }
+
     const data = await source.load({ signal: loadController.signal });
     if (generation !== state.generation) return;
     state.resources = data.resources;

@@ -27,7 +27,7 @@ export function createAuthApi({ fetchImpl = globalThis.fetch, timeoutMs = 15000 
         try {
           response = await fetchImpl(paths[action], {
             method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+            credentials: 'include', cache: 'no-store', redirect: 'error',
             body: JSON.stringify(checked.fields), signal: controller.signal,
           });
         } catch {
@@ -55,9 +55,12 @@ export function createAuthApi({ fetchImpl = globalThis.fetch, timeoutMs = 15000 
         if (action === 'register' && (data.requiresVerification !== true || email !== checked.fields.email)) throw new AuthError('The registration response could not be confirmed. Check your email before signing up again.', { kind: 'response' });
         if ((action === 'login' || action === 'verify') && (email !== checked.fields.email || !verifiedFlag(data.user?.is_email_verified))) throw new AuthError('The server response did not confirm this account. Please try again later.', { kind: 'response' });
         if (action === 'resend' && (typeof data.message !== 'string' || !data.message.trim() || typeof data.cooldownSeconds !== 'number' || !Number.isFinite(data.cooldownSeconds) || data.cooldownSeconds < 0)) throw new AuthError('The resend response could not be confirmed. Check your inbox before requesting another code.', { kind: 'response' });
-        // The current login route checks credentials but creates no session.
-        // Discard user/role fields rather than turn a JSON record into a login.
-        return { message: typeof data.message === 'string' && data.message.trim() ? message : successMessages[action], email: checked.fields.email, cooldownSeconds: action === 'resend' ? cooldownSeconds(data.cooldownSeconds) : null };
+        return {
+          message: typeof data.message === 'string' && data.message.trim() ? message : successMessages[action],
+          email: checked.fields.email,
+          cooldownSeconds: action === 'resend' ? cooldownSeconds(data.cooldownSeconds) : null,
+          isAdmin: action === 'login' ? Boolean(data.user?.is_admin) : false,
+        };
       })(), interrupted]);
     } finally {
       clearTimeout(timer);

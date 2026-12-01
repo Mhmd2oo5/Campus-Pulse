@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const express = require("express");
 const bcrypt = require("bcrypt");
 const {
+  getUserById,
   getUserByEmail,
   createUser,
   setVerificationCode,
@@ -185,11 +186,11 @@ router.post("/api/auth/verify-email", async (req, res) => {
     }
 
     const expired = await isVerificationCodeExpired(user.id);
-if (expired) {
-  return res.status(400).json({
-    message: "Verification code has expired."
-  });
-}
+    if (expired) {
+      return res.status(400).json({
+        message: "Verification code has expired."
+      });
+    }
 
     const submittedHash = hashVerificationCode(email, code);
     const storedBuf = Buffer.from(user.verification_code_hash, "utf8");
@@ -326,9 +327,13 @@ router.post("/api/auth/login", async (req, res) => {
         email: userRecord.email
       });
     }
-    
+
+    if (typeof res.setSessionUser === "function") {
+      res.setSessionUser(userRecord.id);
+    }
 
     const { password_hash, verification_code_hash, ...safeUser } = userRecord;
+    safeUser.is_admin = Boolean(userRecord.is_admin);
 
     return res.status(200).json({
       message: "Logged in successfully.",
@@ -338,6 +343,42 @@ router.post("/api/auth/login", async (req, res) => {
     console.error("Login error:", err);
     return res.status(500).json({ message: "Unable to log in right now." });
   }
+});
+
+// GET /api/auth/me
+router.get("/api/auth/me", async (req, res) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ authenticated: false, user: null });
+    }
+
+    const user = await getUserById(req.userId);
+    if (!user || !user.is_email_verified) {
+      if (typeof res.clearSessionUser === "function") res.clearSessionUser();
+      return res.status(401).json({ authenticated: false, user: null });
+    }
+
+    return res.status(200).json({
+      authenticated: true,
+      user: {
+        id: user.id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
+        is_admin: Boolean(user.is_admin),
+        is_email_verified: Boolean(user.is_email_verified)
+      }
+    });
+  } catch (err) {
+    console.error("Auth me error:", err);
+    return res.status(500).json({ authenticated: false, user: null });
+  }
+});
+
+// POST /api/auth/logout
+router.post("/api/auth/logout", (req, res) => {
+  if (typeof res.clearSessionUser === "function") res.clearSessionUser();
+  return res.status(200).json({ message: "Logged out." });
 });
 
 module.exports = router;
