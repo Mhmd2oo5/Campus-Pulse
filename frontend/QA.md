@@ -137,3 +137,11 @@ Chromium checks used a separate local fixture server outside the repository. It 
 | Existing frontend | Map building plus search composition, 12-resource directory/reset, detail dialog/Escape, save/unsave, recommendations, mobile menu/Sign in, and homepage admin link passed. Admin resource creation and report hide/reset still worked in their labeled preview. Legacy user fixtures never produced a signed-in greeting or real admin access. |
 
 `backend/server.cjs` and `backend/routes/auth.cjs` were inspected: login currently verifies credentials but creates no server-side session, cookie, or token. Therefore persistent login, authenticated session recovery/logout, and real administrator access remain unimplemented backend dependencies, described in `AUTH-INTEGRATION.md`. Real email delivery and production session behavior were intentionally not exercised. Safari and Firefox remain untested.
+
+## Forgot Password UI — December 1, 2026
+
+All 62 frontend tests, the new module's syntax check, and whitespace checks passed. HTTP/MIME, duplicate-id, and local-link checks passed for all 34 public files. Existing authentication modules, shared styles, backend/database files, and dependencies were unchanged.
+
+Chromium checks passed for the login's **Forgot password?** link, matching desktop/320px phone layout without horizontal overflow, empty/non-university email errors, clearing errors for a valid university email, Enter-key handling, **Back to Login**, and existing login validation. Reset stayed disabled for every email. The page has no form action, API calls, or storage operations; it never claims an email was sent. No console errors were observed. Safari and Firefox remain untested.
+
+Activation requires Mohamad to provide a documented password-reset request and completion contract: reset email delivery, expiring single-use link/code validation, safe password updates, and rate-limit/error behavior. The frontend button must remain disabled until that backend flow and its UI integration are implemented. No endpoint paths are proposed or called by this UI.
