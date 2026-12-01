@@ -132,5 +132,12 @@ export const adminApi = Object.freeze({
       signal
     });
     return toModelReportRow(data.report);
+  },
+
+  async deleteResource(resourceId, { signal } = {}) {
+    return requestJson(`/api/admin/resources/${encodeURIComponent(resourceId)}`, {
+      method: 'DELETE',
+      signal
+    });
   }
 });

@@ -308,6 +308,30 @@ router.put("/api/admin/resources/:id", async (req, res) => {
   }
 });
 
+// DELETE /api/admin/resources/:id — permanently delete a resource
+router.delete("/api/admin/resources/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ message: "Invalid resource ID." });
+    }
+
+    const [result] = await pool.execute(
+      `DELETE FROM resources WHERE id = ?`,
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Resource not found." });
+    }
+
+    return res.status(200).json({ deletedId: id });
+  } catch (err) {
+    console.error("Delete resource error:", err);
+    return res.status(500).json({ message: "Failed to delete resource." });
+  }
+});
+
 // PATCH /api/admin/resources/:id/status — activate or deactivate a resource
 router.patch("/api/admin/resources/:id/status", async (req, res) => {
   try {

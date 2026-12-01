@@ -90,5 +90,18 @@ export function createAdminSource(api = {}, { timeoutMs = 10000 } = {}) {
     if (report.id !== reportId || report.moderated !== value) throw new AdminError('invalid', 'Report moderation was not confirmed.');
     return report;
   }
-  return { mode: preview ? 'preview' : 'server', can, load, saveResource, setResourceActiveStatus, setReportModerated };
+
+  async function deleteResource(resourceId, { signal } = {}) {
+    if (!can('deleteResource')) throw failure();
+    if (preview) {
+      const index = data.resources.findIndex(item => item.id === resourceId);
+      if (index === -1) throw new AdminError('missing', 'This resource is no longer available.');
+      data.resources.splice(index, 1);
+      data.reports = data.reports.filter(report => report.resourceId !== resourceId);
+      return { deletedId: resourceId };
+    }
+    const result = await invoke('deleteResource', [resourceId], signal);
+    return { deletedId: String(result?.deletedId ?? resourceId) };
+  }
+  return { mode: preview ? 'preview' : 'server', can, load, saveResource, setResourceActiveStatus, deleteResource, setReportModerated };
 }

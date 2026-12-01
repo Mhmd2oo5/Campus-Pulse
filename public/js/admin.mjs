@@ -74,14 +74,14 @@ function renderResources() {
   $('#resource-table-wrap').hidden = !items.length;
   $('#resource-empty-text').textContent = state.resources.length ? 'Try another search or clear the category and status filters.' : preview ? 'Add a sample resource to try the management workflow.' : 'The server returned no resources. Add one when the create API is available.';
   $('#add-resource').disabled = !allowed('createResource');
-  const missing = ['createResource', 'updateResource', 'setResourceActiveStatus'].some(action => !source.can(action));
+  const missing = ['createResource', 'updateResource', 'setResourceActiveStatus', 'deleteResource'].some(action => !source.can(action));
   $('#resource-capability').hidden = !missing && !state.uncertain;
   $('#resource-capability').textContent = state.uncertain ? 'A server change could not be confirmed. Refresh the workspace before making another change.' : 'Some resource actions are unavailable until their authenticated APIs are connected. You can still view loaded records.';
   $('#resource-rows').innerHTML = items.map(item => `<tr>
     <td><span class="resource-name">${escape(item.name)}</span><span class="resource-building">${escape(item.building)}</span></td>
     <td data-label="Category">${escape(item.category)}</td><td data-label="Status"><span class="status-pill${item.isActive ? '' : ' inactive'}">${item.isActive ? 'Active' : 'Inactive'}</span></td>
-    <td><div class="row-actions"><button type="button" class="button subtle" data-resource-id="${escape(item.id)}" data-resource-action="edit">${source.can('updateResource') && !state.uncertain ? 'View / edit' : 'View details'}</button><button type="button" class="button subtle${item.isActive ? ' danger-text' : ''}" data-resource-id="${escape(item.id)}" data-resource-action="status" ${allowed('setResourceActiveStatus') ? '' : 'disabled'} ${source.can('setResourceActiveStatus') ? '' : `title="${unavailable}"`}>${item.isActive ? 'Deactivate' : 'Reactivate'}</button></div></td>
-  </tr>`).join('');
+    <td><div class="row-actions"><button type="button" class="button subtle" data-resource-id="${escape(item.id)}" data-resource-action="edit">${source.can('updateResource') && !state.uncertain ? 'View / edit' : 'View details'}</button><button type="button" class="button subtle${item.isActive ? ' danger-text' : ''}" data-resource-id="${escape(item.id)}" data-resource-action="status" ${allowed('setResourceActiveStatus') ? '' : 'disabled'} ${source.can('setResourceActiveStatus') ? '' : `title="${unavailable}"`}>${item.isActive ? 'Deactivate' : 'Reactivate'}</button><button type="button" class="button subtle danger-text" data-resource-id="${escape(item.id)}" data-resource-action="delete" ${allowed('deleteResource') ? '' : 'disabled'} ${source.can('deleteResource') ? '' : `title="${unavailable}"`}>Delete</button>
+    </div></td>  </tr>`).join('');
 }
 function renderReports() {
   const items = filterAdminReports(state.reports, state.resources, reportFilters());
@@ -218,6 +218,17 @@ function showResourceStatus(id) {
   $('#action-description').textContent = resource.isActive ? 'Deactivating marks this listing as inactive. It keeps the record available in the admin workspace.' : 'Reactivating marks this listing as active. It does not verify its current availability or condition.';
   prepareAction(`${verb}${preview ? ' in preview' : ' resource'}`, 'setResourceActiveStatus');
 }
+function showDeleteResource(id) {
+  const resource = state.resources.find(item => item.id === id);
+  if (!resource || !allowed('deleteResource')) return;
+  rememberInvoker();
+  pendingAction = { kind: 'delete-resource', id };
+  $('#action-eyebrow').textContent = 'Delete resource';
+  $('#action-title').textContent = `Delete ${preview ? 'sample ' : ''}resource?`;
+  $('#action-context').innerHTML = `<strong>${escape(resource.name)}</strong><p>${escape(resource.building)} · ${escape(resource.category)}</p>`;
+  $('#action-description').textContent = 'Permanently removes this resource and any associated reports and votes from the database. This cannot be undone.';
+  prepareAction(`Delete${preview ? ' in preview' : ' resource'}`, 'deleteResource');
+}
 function showReport(id) {
   const report = state.reports.find(item => item.id === id);
   if (!report) return;
@@ -261,6 +272,7 @@ document.addEventListener('click', event => {
   if (button.dataset.resourceAction === 'edit') openResource(button.dataset.resourceId);
   if (button.dataset.resourceAction === 'status') showResourceStatus(button.dataset.resourceId);
   if (button.dataset.reportId) showReport(button.dataset.reportId);
+  if (button.dataset.resourceAction === 'delete') showDeleteResource(button.dataset.resourceId);
 });
 for (const [id, renderList] of [['resource-filters', renderResources], ['report-filters', renderReports]]) {
   $(`#${id}`).addEventListener('submit', event => event.preventDefault());
@@ -309,17 +321,35 @@ $('#resource-form').addEventListener('submit', async event => {
   }
 });
 $('#confirm-action').addEventListener('click', async () => {
-  if (!pendingAction || !allowed(pendingAction.kind === 'resource' ? 'setResourceActiveStatus' : 'setReportModerated')) return;
+  const requiredCap = !pendingAction
+    ? null
+    : pendingAction.kind === 'resource'
+      ? 'setResourceActiveStatus'
+      : pendingAction.kind === 'delete-resource'
+        ? 'deleteResource'
+        : 'setReportModerated';
+  if (!pendingAction || !allowed(requiredCap)) return;
   const action = pendingAction, dialog = $('#action-dialog'), label = $('#confirm-action').textContent;
   setBusy(true, dialog);
   $('#confirm-action').textContent = preview ? 'Updating preview…' : 'Submitting…';
   let succeeded = false;
   try {
-    const record = action.kind === 'resource' ? await source.setResourceActiveStatus(action.id, action.value) : await source.setReportModerated(action.id, action.value);
-    const items = action.kind === 'resource' ? state.resources : state.reports;
-    const index = items.findIndex(item => item.id === record.id);
-    if (index !== -1) items[index] = record;
-    notify(preview ? `${action.kind === 'resource' ? 'Resource status' : 'Report moderation'} changed in this admin preview only. No database or student directory changes were made.` : `The server confirmed the ${action.kind === 'resource' ? 'resource status' : 'report moderation'} change.`);
+    if (action.kind === 'delete-resource') {
+      await source.deleteResource(action.id);
+      state.resources = state.resources.filter(item => item.id !== action.id);
+      state.reports = state.reports.filter(report => report.resourceId !== action.id);
+      notify(preview ? 'Resource removed in this admin preview only.' : 'The server confirmed the resource deletion.');
+    } else if (action.kind === 'resource') {
+      const record = await source.setResourceActiveStatus(action.id, action.value);
+      const index = state.resources.findIndex(item => item.id === record.id);
+      if (index !== -1) state.resources[index] = record;
+      notify(preview ? 'Resource status changed in this admin preview only. No database or student directory changes were made.' : 'The server confirmed the resource status change.');
+    } else {
+      const record = await source.setReportModerated(action.id, action.value);
+      const index = state.reports.findIndex(item => item.id === record.id);
+      if (index !== -1) state.reports[index] = record;
+      notify(preview ? 'Report moderation changed in this admin preview only. No database or student directory changes were made.' : 'The server confirmed the report moderation change.');
+    }
     succeeded = true;
   } catch { writeError($('#action-error')); }
   finally {
