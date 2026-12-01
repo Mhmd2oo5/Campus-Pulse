@@ -2,7 +2,6 @@ import { clearLegacyAuth } from './auth-state.mjs';
 
 clearLegacyAuth();
 
-// Hide body until session is verified so unauthenticated content does not flash.
 if (document.documentElement) {
   document.documentElement.style.visibility = 'hidden';
 }
@@ -36,31 +35,31 @@ function showAdminButton(anchorEl) {
 }
 
 function configureSignOutButton() {
-  const accountLink = document.querySelector('#account-link');
-  if (!accountLink) return;
+  const signOutBtn = document.querySelector('#account-link');
+  if (!signOutBtn) return null;
 
-  const signOutBtn = document.createElement('button');
-  signOutBtn.type = 'button';
-  signOutBtn.id = 'account-link';
-  signOutBtn.className = 'sign-out';
+  signOutBtn.classList.add('sign-out');
+  signOutBtn.classList.remove('sign-in');
   signOutBtn.textContent = 'Sign out';
 
-  signOutBtn.addEventListener('click', async () => {
-    signOutBtn.disabled = true;
-    signOutBtn.textContent = 'Signing out…';
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-      });
-    } finally {
-      location.replace('login.html');
-    }
-  });
+  if (!signOutBtn.dataset.bound) {
+    signOutBtn.dataset.bound = '1';
+    signOutBtn.addEventListener('click', async () => {
+      signOutBtn.disabled = true;
+      signOutBtn.textContent = 'Signing out…';
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        });
+      } finally {
+        location.replace('login.html');
+      }
+    });
+  }
 
-  accountLink.replaceWith(signOutBtn);
   return signOutBtn;
 }
 

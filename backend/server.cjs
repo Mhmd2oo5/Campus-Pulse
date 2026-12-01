@@ -4,6 +4,8 @@ require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 const express = require("express");
 const authRoutes = require("./routes/auth.cjs");
+const adminRoutes = require("./routes/admin.cjs");
+const { attachCurrentUser } = require("./middleware/authMiddleware.cjs");
 const { cleanupExpiredUnverifiedUsers } = require("./services/userService.cjs");
 
 const app = express();
@@ -88,10 +90,20 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(attachCurrentUser);
+
 app.use((req, res, next) => {
   if (req.path === "/" || req.path === "/index.html") {
     if (!req.userId) {
       return res.redirect("/login.html");
+    }
+  }
+  if (req.path === "/admin.html") {
+    if (!req.userId) {
+      return res.redirect("/login.html");
+    }
+    if (!req.currentUser?.isAdmin) {
+      return res.redirect("/index.html");
     }
   }
   next();
@@ -99,6 +111,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(publicDir));
 app.use(authRoutes);
+app.use(adminRoutes);
 
 app.listen(PORT, () => {
   console.log(`Campus Pulse server listening on http://localhost:${PORT}`);
