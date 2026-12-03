@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/directory.css">
   <link rel="stylesheet" href="css/campus-map.css">
+  <link rel="stylesheet" href="css/reports.css">
   <script>document.documentElement.style.visibility = 'hidden'</script>
   <script type="module" src="js/directory.mjs"></script>
   <script type="module" src="js/auth-home.mjs"></script>
@@ -70,7 +71,8 @@
     </section>
     <section id="directory" class="directory-section" aria-labelledby="directory-title">
       <div class="section-heading"><div><p class="eyebrow">EXPLORE YOUR CAMPUS</p><h2 id="directory-title" tabindex="-1">A place for every plan.</h2><p>Discover spaces that help you do your thing.</p></div><a class="underlined-link" href="#recommendations">Help me choose</a></div>
-      <div class="preview-notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong id="source-title">Sample preview.</strong> <span id="source-description">These examples are not live campus records. Conditions and opening hours have not been verified.</span></p></div>
+      <div class="preview-notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong id="source-title">Campus resources.</strong> <span id="source-description">Loading the campus directory and report-based estimates.</span></p></div>
+      <p id="status-feedback" class="condition-note" role="status"></p><button id="retry-status" type="button" class="text-button" hidden>Retry current conditions</button>
       <div class="directory-toolbar"><div class="filter-group" id="category-filters" role="group" aria-label="Filter by resource category"></div><button type="button" class="text-button clear-filters" id="clear-filters" hidden>Clear filters</button></div>
       <div class="building-filter-row"><label for="building-filter">Building</label><select id="building-filter"><option value="">All buildings</option></select><button type="button" class="text-button" id="clear-building" hidden>Clear building</button><a href="#campus-map">Choose on map</a></div>
       <div class="results-toolbar"><p id="result-count" role="status" aria-live="polite"></p><div class="results-actions"><button type="button" class="text-button" id="reload-resources" hidden>Refresh resources</button><div class="sort-label"><label for="sort-resources">Sort by</label><select id="sort-resources"><option value="featured">Featured</option><option value="name">Name: A–Z</option><option value="category">Category</option></select></div></div></div>
@@ -85,8 +87,8 @@
         <label for="recommendation-category">What do you need?</label><select id="recommendation-category"><option value="study">Study area</option><option value="labs">Computer lab</option><option value="printers">Printer</option><option value="food">Cafeteria</option></select>
         <label for="recommendation-location">Preferred building</label><select id="recommendation-location"><option value="all">Any building</option></select>
         <label for="recommendation-preference">Your preference</label><select id="recommendation-preference"></select>
-      </div><p class="recommendation-note">Matches use category and location only. Condition preferences cannot be verified without recent aggregated reports.</p></div>
-      <div class="recommendation-results"><p class="recommendation-status" id="recommendation-status" role="status" aria-live="polite"></p><div class="recommendation-grid" id="recommendation-grid"></div><p class="recommendation-explanation">Why these places? They match your selected category and building. This is an unranked preview, not a live recommendation score.</p></div>
+      </div><p class="recommendation-note">Ranked by your selected condition and recent community reports. Unknown conditions stay last.</p></div>
+      <div class="recommendation-results"><p class="recommendation-status" id="recommendation-status" role="status" aria-live="polite"></p><div class="recommendation-grid" id="recommendation-grid"></div><p class="recommendation-explanation">Match score: 70% of the report weight supporting your selected condition, plus 30% overall favorable score. Reports expire after 120 minutes; confidence and recency are shown for each place.</p></div>
     </section>
     <section class="closing-note" aria-label="About Campus Pulse"><span class="closing-icon" aria-hidden="true">✳</span><div><h2>Good days start with the right place.</h2><p>Campus Pulse brings the spaces around you a little closer.</p></div><a href="#directory" class="secondary-button">Explore campus</a></section>
   </main>
@@ -98,9 +100,9 @@
       <div id="dialog-state" class="data-state" role="status" hidden><p id="dialog-message"></p><button type="button" class="secondary-button" id="retry-details" hidden>Try details again</button></div>
       <div id="dialog-content">
         <p id="dialog-description"></p><h3>What you’ll find</h3><ul class="dialog-features" id="dialog-features"></ul>
-        <dl class="detail-facts"><div><dt>Recorded condition</dt><dd id="dialog-condition">Unknown</dd></div><div><dt>Opening hours</dt><dd id="dialog-hours">Not provided</dd></div><div><dt>Capacity</dt><dd id="dialog-capacity"></dd></div><div><dt>Directory status</dt><dd id="dialog-active"></dd></div><div id="dialog-coordinates-fact" hidden><dt>Coordinates</dt><dd id="dialog-coordinates"></dd></div></dl>
+        <dl class="detail-facts"><div><dt>Estimated condition</dt><dd id="dialog-condition">Unknown</dd></div><div><dt>Opening hours</dt><dd id="dialog-hours">Not provided</dd></div><div><dt>Capacity</dt><dd id="dialog-capacity"></dd></div><div><dt>Directory status</dt><dd id="dialog-active"></dd></div><div id="dialog-coordinates-fact" hidden><dt>Coordinates</dt><dd id="dialog-coordinates"></dd></div></dl>
         <p class="condition-note" id="dialog-condition-note"></p>
-        <div class="report-placeholder"><h3>Latest reports</h3><p id="dialog-reports">Reports are not connected yet. Resource conditions have not been verified.</p></div>
+        <div id="dialog-reports" aria-label="Resource reports"></div>
         <button type="button" class="primary-button" id="dialog-save" aria-pressed="false">Save this resource</button><p class="dialog-note" id="dialog-note">Example information only. Confirm campus details before visiting.</p>
       </div>
     </div>

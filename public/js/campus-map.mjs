@@ -92,7 +92,7 @@ export function createCampusMap({ onSelectBuilding, onClearOtherFilters }) {
         button.dataset.details = resource.id;
         button.textContent = resource.name;
         const category = document.createElement('span');
-        category.textContent = `${categories.find(category => category.id === resource.category).singular} · Recorded: ${resource.condition}`;
+          category.textContent = `${categories.find(category => category.id === resource.category).singular} · Estimated: ${resource.condition}`;
         item.append(button, category);
         return item;
       }));

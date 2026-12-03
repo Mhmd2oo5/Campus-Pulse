@@ -73,7 +73,7 @@ test('legacy demo identities/passwords are removed without clearing saved places
   assert.equal(local.getItem('cp_saved_resources'), '["library-quiet"]');
   assert.equal(state.readPending(session).email, email);
 });
-test('API calls use the four actual backend routes, exact payload fields and same-origin credentials', async () => {
+test('API calls use the four actual backend routes, exact payload fields and session credentials', async () => {
   const calls = [];
   const api = createAuthApi({ fetchImpl: async (url, options) => {
     calls.push([url, options]);
@@ -92,7 +92,7 @@ test('API calls use the four actual backend routes, exact payload fields and sam
   assert.deepEqual(JSON.parse(calls[2][1].body), { email });
   for (const [, options] of calls) {
     assert.equal(options.method, 'POST');
-    assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.credentials, 'include');
     assert.equal(options.cache, 'no-store');
     assert.equal(options.redirect, 'error');
     assert.ok(options.signal instanceof AbortSignal);
@@ -100,6 +100,7 @@ test('API calls use the four actual backend routes, exact payload fields and sam
   assert.equal(login.user, undefined);
   assert.equal(login.is_admin, undefined);
   assert.equal(login.token, undefined);
+  assert.equal(login.isAdmin, true); // current backend's verified role response
 });
 test('all configured auth paths exist in backend route definitions', async () => {
   const routes = fs.readFileSync(path.join(__dirname, '../../backend/routes/auth.cjs'), 'utf8');

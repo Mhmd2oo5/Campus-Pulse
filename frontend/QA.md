@@ -145,3 +145,20 @@ All 62 frontend tests, the new module's syntax check, and whitespace checks pass
 Chromium checks passed for the login's **Forgot password?** link, matching desktop/320px phone layout without horizontal overflow, empty/non-university email errors, clearing errors for a valid university email, Enter-key handling, **Back to Login**, and existing login validation. Reset stayed disabled for every email. The page has no form action, API calls, or storage operations; it never claims an email was sent. No console errors were observed. Safari and Firefox remain untested.
 
 Activation requires Mohamad to provide a documented password-reset request and completion contract: reset email delivery, expiring single-use link/code validation, safe password updates, and rate-limit/error behavior. The frontend button must remain disabled until that backend flow and its UI integration are implemented. No endpoint paths are proposed or called by this UI.
+
+## Final student integration — December 4, 2026
+
+The merged reporting/voting/status/dashboard/reset/admin work was preserved. Current resource reads use the added active-only service-backed routes; no shared MySQL connection, seed, migration, real account creation or email send was used in this review.
+
+Automated checks: 71 frontend tests passed, including five new status/recommendation tests; 13 existing status-model tests and two new isolated resource-route tests passed. The auth test's old credentials expectation was updated to the current teammate session contract. The two real-MySQL integration suites were explicitly skipped with `TEST_DB_HOST` unset. Syntax/whitespace and HTTP/local asset checks passed for the changed frontend.
+
+Chromium browser checks against an isolated in-memory fixture server passed for:
+
+- Real-row-shaped collection/details, Unknown/known-zero/favorable estimates, active category/building filters, map selection, preference-dependent recommendation order, match explanations and Unknown last.
+- Inline report validation/submission, confirm/dispute switching, own-report voting disabled, expired reports hidden by default and visible as history only, and escaped HTML-like comments/tags.
+- Dialog cleanup after Escape, focus restoration, and closing a delayed panel before opening another resource; stale responses did not replace the new resource panel.
+- Admin edit followed by return/refresh showing the new resource name in the student directory. Fixture writes were memory-only and were not live SQL/admin mutations.
+- Collection loading/empty/error states and explicit sample fallback; status errors displayed neutral Unknown estimates and retry rather than stale favorable values.
+- Existing standalone report page, statistics dashboard, Report/Dashboard/Admin navigation, back navigation, 320/390px phone dialogs and mobile navigation, 768px tablet two-column layout, and 1280px desktop navigation/recommendations. No horizontal overflow or console errors were observed in the normal fixture review.
+
+Browser fixtures and screenshots are outside the repository. They validate UI contracts, not real MySQL SQL/email delivery or production cookie settings. Safari/Firefox and live database acceptance were not tested. See `docs/FINAL-INTEGRATION.md` for exact deployment blockers and owner actions, including description migration/backfill, verification of the 12-resource requirement, secrets/cookies/session revocation and verified database TLS.

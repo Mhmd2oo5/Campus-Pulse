@@ -1,4 +1,7 @@
-import { categories, preferences, normalizeFilters, filterResources, recommendResources, parseSaved } from './directory-model.mjs';
+import { categories, normalizeFilters, filterResources, parseSaved } from './directory-model.mjs';
+import { statusPreferences as preferences, statusSnapshot, currentStatus, rankRecommendations } from './student-status.mjs';
+import { mountReportsPanel } from './reports.mjs';
+import { apiRequest, onDataChanged } from './reporting-common.mjs';
 import { resourceApi } from './resource-api-config.mjs';
 import { createResourceSource } from './resource-source.mjs';
 import { createCampusMap } from './campus-map.mjs';
@@ -24,6 +27,11 @@ let listVersion = 0;
 let detailController;
 let detailVersion = 0;
 let detailId;
+let reportsPanel;
+let statuses = new Map();
+let statusState = 'loading';
+let statusController;
+let statusVersion = 0;
 let savedKey = 'cp_saved_resources';
 let saved = [];
 const memorySaved = new Map();
@@ -61,6 +69,8 @@ function writeUrl() {
 function card(resource, compact = false) {
   const category = categories.find(item => item.id === resource.category);
   const isSaved = saved.includes(resource.id);
+  const estimate = currentStatus(statuses, resource);
+  const freshness = estimate.score === null ? 'No current valid reports' : `${estimate.activeReportCount} active reports · latest ${estimate.latestReportMinutesAgo} min ago · ${escape(estimate.confidence)} confidence`;
   return `<article class="resource-card${compact ? ' compact-card' : ''}">
     <div class="card-art art-${escape(resource.category)}"><img src="assets/${escape(resource.art)}.svg" alt="" loading="lazy" width="600" height="320"><span class="sample-badge">${resource.source === 'sample' ? 'Sample resource' : 'Resource illustration'}</span>
       <button class="save-button${isSaved ? ' is-saved' : ''}" type="button" data-save="${escape(resource.id)}" aria-pressed="${isSaved}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${escape(resource.name)}">${icon('bookmark')}</button>
@@ -69,7 +79,9 @@ function card(resource, compact = false) {
       <h3><button type="button" class="title-button" data-details="${escape(resource.id)}">${escape(resource.name)}</button></h3>
       <p class="resource-location">${icon('pin')}${escape(resource.location)}</p>
       <div class="feature-list">${resource.features.slice(0, 2).map(feature => `<span>${escape(feature)}</span>`).join('')}</div>
-      <div class="card-bottom"><span>Recorded: ${escape(resource.condition)}</span><button type="button" class="text-button" data-details="${escape(resource.id)}" aria-label="View details for ${escape(resource.name)}">View details</button></div>
+      <p class="estimate-freshness">${freshness}</p>
+      ${compact ? `<p class="match-explanation">${resource.matchScore == null ? 'Unranked · Unknown is not favorable' : `Match ${resource.matchScore}/100 · ${resource.preferenceShare}% selected-condition share + favorable score ${estimate.score}/100`}</p>` : ''}
+      <div class="card-bottom"><span class="status-pill status-${estimate.status.toLowerCase()}">Estimated: ${escape(estimate.estimatedCondition || estimate.status)}</span><button type="button" class="text-button" data-details="${escape(resource.id)}" aria-label="View details for ${escape(resource.name)}">View details</button></div>
     </div></article>`;
 }
 
@@ -83,7 +95,9 @@ function render() {
   $('#resource-grid').innerHTML = filtered.map(resource => card(resource)).join('');
   $('#result-count').textContent = ready ? `${filtered.length}${sample ? ' sample' : ''} ${filtered.length === 1 ? 'resource' : 'resources'}${filters.building ? ` in ${filters.building}` : ''}${filters.query ? ` matching “${filters.query}”` : ''}` : loadState === 'loading' ? 'Loading resources…' : 'Resources unavailable';
   $('#source-title').textContent = sample ? 'Sample preview.' : 'Campus resources.';
-  $('#source-description').textContent = sample ? 'These examples are not live campus records. Conditions and opening hours have not been verified.' : 'Conditions reflect resource records. Recent report timestamps and freshness are not supplied yet.';
+  $('#source-description').textContent = sample ? 'These examples are not live campus records. Conditions and opening hours have not been verified.' : 'Listings come from the campus database. Estimates use recent reports and community validation; they are not guaranteed availability.';
+  $('#status-feedback').textContent = sample ? 'Sample preview has no live conditions.' : statusState === 'loading' ? 'Loading current conditions…' : statusState === 'error' ? 'Current conditions could not be refreshed. Estimates are Unknown until a successful refresh.' : 'Report-based estimates refresh every minute. Unknown is not favorable.';
+  $('#retry-status').hidden = sample || statusState !== 'error';
   $('#footer-source').textContent = `Campus resource directory${sample ? ' · Sample preview' : ''}`;
   $('#reload-resources').hidden = sample;
   $('#reload-resources').disabled = loadState === 'loading';
@@ -107,7 +121,7 @@ function render() {
   $('#building-filter').value = filters.building;
   $('#building-filter').disabled = !ready;
   $('#clear-building').hidden = !filters.building;
-  campusMap.render({ resources, filters, saved, loadState });
+  campusMap.render({ resources: resources.map(resource => ({ ...resource, condition: currentStatus(statuses, resource).estimatedCondition || 'Unknown' })), filters, saved, loadState });
 }
 
 function readSaved() {
@@ -134,6 +148,10 @@ async function loadDirectory(preview = false) {
   listController = new AbortController();
   if ($('#resource-dialog').open) $('#resource-dialog').close();
   source = createResourceSource(preview ? {} : resourceApi);
+  ++statusVersion;
+  statusController?.abort();
+  statuses = new Map();
+  statusState = 'loading';
   resources = [];
   saved = [];
   loadState = 'loading';
@@ -152,6 +170,48 @@ async function loadDirectory(preview = false) {
   }
   render();
   renderRecommendations();
+  if (loadState === 'ready' && source.mode === 'database') void refreshStatuses();
+}
+
+async function refreshStatuses() {
+  if (source.mode !== 'database' || loadState !== 'ready') return;
+  const version = ++statusVersion;
+  statusController?.abort();
+  statusController = new AbortController();
+  const requestController = statusController;
+  const timer = setTimeout(() => requestController.abort(), 10000);
+  statusState = 'loading';
+  try {
+    const data = await apiRequest('/api/status', { signal: requestController.signal });
+    if (version !== statusVersion) return;
+    statuses = statusSnapshot(data);
+    statusState = 'ready';
+  } catch {
+    if (version !== statusVersion) return;
+    statuses = new Map();
+    statusState = 'error';
+  } finally {
+    clearTimeout(timer);
+    if (version === statusVersion) redrawEstimates();
+  }
+}
+function redrawEstimates() {
+  const active = document.activeElement;
+  const area = active.closest?.('#resource-grid, #recommendation-grid, #map-resources');
+  const attribute = active.dataset?.details ? 'data-details' : active.dataset?.save ? 'data-save' : null;
+  const id = attribute ? active.getAttribute(attribute) : null;
+  render(); renderRecommendations(); updateOpenEstimate();
+  if (area && attribute && !active.isConnected) {
+    [...area.querySelectorAll(`[${attribute}]`)].find(element => element.getAttribute(attribute) === id && element.className === active.className)?.focus({ preventScroll: true });
+  }
+}
+function updateOpenEstimate() {
+  if (!$('#resource-dialog').open) return;
+  const resource = resources.find(item => item.id === detailId);
+  if (!resource) return;
+  const estimate = currentStatus(statuses, resource);
+  $('#dialog-condition').textContent = estimate.estimatedCondition || 'Unknown';
+  $('#dialog-condition-note').textContent = estimate.score === null ? 'No current report-based estimate is available.' : `Estimated from ${estimate.activeReportCount} active reports · latest ${estimate.latestReportMinutesAgo} min ago. Reports older than 120 minutes do not count.`;
 }
 
 function updateNavigation() {
@@ -222,7 +282,11 @@ function renderDetails(resource) {
   $('#dialog-coordinates-fact').hidden = !coordinates;
   $('#dialog-coordinates').textContent = coordinates ? `${resource.latitude}, ${resource.longitude}` : '';
   $('#dialog-note').textContent = resource.source === 'sample' ? 'Example information only. Confirm campus details before visiting.' : 'Resource information may change. Confirm campus details before visiting.';
-  $('#dialog-reports').textContent = resource.source === 'sample' ? 'No live reports are connected in this preview. Resource conditions have not been verified.' : 'Recent reports are not available here yet. The recorded condition does not establish report freshness.';
+  reportsPanel?.destroy();
+  reportsPanel = null;
+  if (resource.source === 'sample') $('#dialog-reports').textContent = 'Sample preview only. No reports can be submitted for sample resources.';
+  else reportsPanel = mountReportsPanel($('#dialog-reports'), resource.id);
+  updateOpenEstimate();
   $('#dialog-features').replaceChildren(...resource.features.map(feature => {
     const item = document.createElement('li');
     item.textContent = feature;
@@ -238,6 +302,8 @@ function renderDetails(resource) {
 }
 
 async function loadDetails(id) {
+  reportsPanel?.destroy();
+  reportsPanel = null;
   const version = ++detailVersion;
   detailController?.abort();
   detailController = new AbortController();
@@ -282,10 +348,11 @@ function renderRecommendations() {
   }
   const category = $('#recommendation-category').value;
   const building = $('#recommendation-location').value;
-  const matches = recommendResources(resources, { category, building });
-  const preview = matches.slice(0, 2);
+  const preference = $('#recommendation-preference').value;
+  const matches = rankRecommendations(resources, { category, building, preference }, statuses);
+  const preview = matches.slice(0, 4);
   $('#recommendation-grid').innerHTML = preview.length ? preview.map(resource => card(resource, true)).join('') : '<p class="recommendation-empty">No resources match this building and category. Try any building.</p>';
-  $('#recommendation-status').textContent = `Showing ${preview.length} of ${matches.length} possible places · ${$('#recommendation-preference').value.toLowerCase()} preference unverified`;
+  $('#recommendation-status').textContent = `Showing ${preview.length} of ${matches.length} compatible places · ${preference}${source.mode === 'sample' ? ' · sample preview, no live scores' : statusState === 'loading' ? ' · checking current reports' : ''}`;
 }
 
 function updatePreferences() {
@@ -357,6 +424,8 @@ $('#resource-dialog').addEventListener('click', event => {
   if (event.target === event.currentTarget && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) event.currentTarget.close();
 });
 $('#resource-dialog').addEventListener('close', () => {
+  reportsPanel?.destroy();
+  reportsPanel = null;
   ++detailVersion;
   detailController?.abort();
   // The original opener may have been replaced when a saved state changed.
@@ -384,3 +453,15 @@ window.addEventListener('storage', event => {
 
 readUrl();
 loadDirectory();
+$('#retry-status').addEventListener('click', refreshStatuses);
+const stopStatusEvents = onDataChanged(() => { if (!document.hidden) void refreshStatuses(); });
+const statusTimer = setInterval(() => { if (!document.hidden) void refreshStatuses(); }, 60000);
+const expiryTimer = setInterval(() => {
+  if (!document.hidden && [...statuses.values()].some(value => value.expiresAt > 0 && value.expiresAt <= Date.now())) {
+    for (const [id, value] of statuses) if (value.expiresAt <= Date.now()) statuses.delete(id);
+    redrawEstimates();
+  }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshStatuses(); });
+window.addEventListener('pagehide', () => { reportsPanel?.destroy(); statusController?.abort(); clearInterval(statusTimer); clearInterval(expiryTimer); stopStatusEvents(); });
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

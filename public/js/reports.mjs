@@ -18,6 +18,9 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
   const state = { data: null, showExpired: false, busyVotes: new Set(), submitting: false };
   let timer = null;
   let formKey = null;
+  let destroyed = false;
+  let loadVersion = 0;
+  const controller = new AbortController();
 
   root.replaceChildren();
   const statusRegion = el('section', { class: 'rp-card rp-status', 'aria-labelledby': `${id}-status-title`, 'aria-busy': 'true' });
@@ -28,8 +31,11 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
 
   // ---------- loading ----------
   async function load({ silent = false } = {}) {
+    if (destroyed) return;
+    const version = ++loadVersion;
     try {
-      const data = await apiRequest(`/api/resources/${encodeURIComponent(resourceId)}/reports`);
+      const data = await apiRequest(`/api/resources/${encodeURIComponent(resourceId)}/reports`, { signal: controller.signal });
+      if (destroyed || version !== loadVersion) return;
       state.data = data;
       statusRegion.setAttribute('aria-busy', 'false');
       renderStatus();
@@ -38,13 +44,15 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
       if (!silent || !listRegion.contains(document.activeElement)) renderList();
       if (!silent) onLoaded?.(data);
     } catch (error) {
+      if (destroyed || version !== loadVersion) return;
       statusRegion.setAttribute('aria-busy', 'false');
-      if (silent && state.data) return; // keep showing the last good data
+      // A failed refresh must not keep presenting a stale favorable estimate.
       renderLoadError(error);
     }
   }
 
   function renderLoadError(error) {
+    formKey = null;
     const message = error.status === 404 ? 'This resource could not be found.' : error.message;
     statusRegion.replaceChildren(
       el('h2', { id: `${id}-status-title`, class: 'rp-title', text: 'Estimated status' }),
@@ -140,17 +148,20 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
       submit.textContent = 'Submitting…';
       show('', 'success');
       try {
-        await apiRequest(`/api/resources/${encodeURIComponent(resourceId)}/reports`, { method: 'POST', body: { condition, comment: textarea.value } });
+        await apiRequest(`/api/resources/${encodeURIComponent(resourceId)}/reports`, { method: 'POST', body: { condition, comment: textarea.value }, signal: controller.signal });
+        if (destroyed) return;
         form.reset();
         counter.textContent = `0 / ${data.commentMaxLength}`;
         show('Thanks! Your report was added.', 'success');
         await load({ silent: true });
         notifyDataChanged({ type: 'report', resourceId, source: id });
       } catch (error) {
+        if (destroyed) return;
         if (error.status === 401) { location.href = loginUrl(); return; }
         show(error.message, 'error');
       } finally {
         state.submitting = false;
+        if (destroyed) return;
         submit.disabled = false;
         submit.textContent = 'Submit report';
       }
@@ -218,7 +229,8 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
     state.busyVotes.add(reportId);
     const removing = report.myVote === type; // clicking your current vote again removes it
     try {
-      const result = await apiRequest(`/api/reports/${reportId}/vote`, removing ? { method: 'DELETE' } : { method: 'PUT', body: { vote: type } });
+      const result = await apiRequest(`/api/reports/${reportId}/vote`, removing ? { method: 'DELETE', signal: controller.signal } : { method: 'PUT', body: { vote: type }, signal: controller.signal });
+      if (destroyed) return;
       // A background refresh may have replaced the report objects while we waited, so look it up again.
       const current = findReport();
       if (current) Object.assign(current, { confirmCount: result.confirmCount, disputeCount: result.disputeCount, myVote: result.myVote, influence: result.influence });
@@ -227,10 +239,12 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
       announce(removing ? 'Vote removed.' : `You chose ${type}.`);
       notifyDataChanged({ type: 'vote', resourceId, source: id });
     } catch (error) {
+      if (destroyed) return;
       if (error.status === 401) { location.href = loginUrl(); return; }
       announce(error.message, true);
     } finally {
       state.busyVotes.delete(reportId);
+      if (destroyed) return;
       renderList();
       listRegion.querySelector(`[data-report-id="${reportId}"] .vote-${type}`)?.focus();
     }
@@ -251,7 +265,7 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
 
   return {
     refresh: () => load({ silent: true }),
-    destroy() { clearInterval(timer); stopListening(); root.replaceChildren(); },
+    destroy() { destroyed = true; ++loadVersion; controller.abort(); clearInterval(timer); stopListening(); root.replaceChildren(); },
   };
 }
 

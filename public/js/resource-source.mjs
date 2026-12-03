@@ -18,7 +18,7 @@ export function createResourceSource({ listUrl = null, detailUrl = null, fetchIm
     signal?.addEventListener('abort', abort, { once: true });
     const timeout = setTimeout(abort, timeoutMs);
     try {
-      const response = await fetchImpl(resolved.href, { signal: controller.signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const response = await fetchImpl(resolved.href, { signal: controller.signal, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
       if (allowMissing && response.status === 404) return null;
       if (!response.ok) throw new Error(`Resource request failed (${response.status}).`);
       if (!/\bapplication\/(?:[\w.-]+\+)?json\b/i.test(response.headers.get('content-type') || '')) throw new TypeError('Expected a JSON resource response.');

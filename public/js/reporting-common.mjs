@@ -11,12 +11,14 @@ export class ApiClientError extends Error {
 
 // JSON request helper. Sends the session cookie, parses JSON, and turns every
 // failure into an ApiClientError with a message that is safe to show.
-export async function apiRequest(path, { method = 'GET', body } = {}) {
+export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
   let response;
   try {
     response = await fetch(path, {
       method,
       credentials: 'same-origin',
+      cache: 'no-store',
+      signal,
       headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

@@ -112,6 +112,7 @@ app.use((req, res, next) => {
 app.use(express.static(publicDir));
 app.use(authRoutes);
 app.use(adminRoutes);
+app.use('/api/resources', require('./routes/resources.cjs').createResourceRouter());
 // Member 2: reports, votes, status, dashboard (/api/...) and password reset (/api/auth/...)
 app.use("/api", require("./routes/reporting.cjs"));
 app.use(require("./routes/passwordReset.cjs"));

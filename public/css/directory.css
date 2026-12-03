@@ -20,6 +20,10 @@
   background: #edf5ef;
   font-size: .875rem;
 }
+.estimate-freshness, .match-explanation { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+#dialog-reports { margin: 1.5rem 0; }
+#dialog-reports .rp-breakdown li { grid-template-columns: minmax(0, 1fr) minmax(40px, 1fr) 3rem; }
+#resource-dialog .rp-card { min-width: 0; }
 
 * {
   box-sizing: border-box;

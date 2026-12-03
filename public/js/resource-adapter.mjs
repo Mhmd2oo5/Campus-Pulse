@@ -38,7 +38,8 @@ function coordinate(value, limit) {
 }
 
 // Read-side names come directly from RESOURCE_COLUMNS in resourceService.cjs.
-// No database description, floor, images, or report freshness fields exist.
+// Description is optional until its database migration is supplied. No floor,
+// images, or authoritative report freshness fields exist on the resource row.
 export function normalizeResourceRow(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) throw new TypeError('Invalid resource record.');
   const category = categories.find(category => category.singular === row.category);
@@ -53,7 +54,7 @@ export function normalizeResourceRow(row) {
     location: text(row.building),
     category: category.id,
     databaseCategory: category.singular,
-    description: 'No description has been provided for this resource.',
+    description: text(row.description) || 'No description has been provided for this resource.',
     features: [...new Set(text(row.tags).split(',').map(tag => tag.trim()).filter(Boolean))],
     capacity: hasCapacity ? String(Number(capacity)) : 'Not provided',
     openingHours: openingHours(row.opening_hour, row.closing_hour),
