@@ -12,27 +12,29 @@ document.addEventListener('keydown', event => {
 });
 nav?.addEventListener('click', event => { if (event.target.closest('a')) close(); });
 
-// Show "Sign out" instead of "Sign in" when the user is logged in.
-async function setupAccountLink() {
-  const account = document.querySelector('.site-navigation .account');
+// Account area: Sign out and Admin buttons, same behavior as the homepage.
+const account = document.querySelector('.site-navigation .account');
+
+async function setupAccount() {
   if (!account) return;
   try {
     const res = await fetch('/api/auth/me', {
       credentials: 'include',
       cache: 'no-store',
       headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return;
     const data = await res.json();
     if (!data?.authenticated) return;
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sign-out';
-    btn.textContent = 'Sign out';
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      btn.textContent = 'Signing out…';
+    const signOut = document.createElement('button');
+    signOut.type = 'button';
+    signOut.className = 'sign-out';
+    signOut.textContent = 'Sign out';
+    signOut.addEventListener('click', async () => {
+      signOut.disabled = true;
+      signOut.textContent = 'Signing out...';
       try {
         await fetch('/api/auth/logout', {
           method: 'POST',
@@ -44,9 +46,20 @@ async function setupAccountLink() {
         location.replace('login.html');
       }
     });
-    account.replaceChildren(btn);
+
+    const items = [signOut];
+    if (data.user?.is_admin === true) {
+      const admin = document.createElement('a');
+      admin.href = 'admin.html';
+      admin.className = 'primary-button';
+      admin.textContent = 'Admin';
+      items.push(admin);
+    }
+    account.replaceChildren(...items);
   } catch {
     /* Leave the Sign in link if the check fails. */
+  } finally {
+    account.removeAttribute('data-auth');
   }
 }
-setupAccountLink();
+setupAccount();

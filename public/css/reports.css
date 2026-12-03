@@ -110,3 +110,10 @@
   .chart-row { grid-template-columns: 5.5rem 1fr 3.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .chart-fill { transition: none !important; } }
+
+/* Hide the account area until we know if the user is signed in (no flash of "Sign in"). */
+.account[data-auth="pending"] {
+  visibility: hidden;
+  animation: account-reveal 0s 2s forwards;
+}
+@keyframes account-reveal { to { visibility: visible; } }
