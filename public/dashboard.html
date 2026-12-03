@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174f3b">
+  <title>Campus conditions dashboard · Campus Pulse</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/directory.css">
+  <link rel="stylesheet" href="css/reports.css">
+  <script type="module" src="js/shell.mjs"></script>
+  <script type="module" src="js/dashboard.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Campus Pulse home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M4 17h6l4-10 5 18 4-11 2 3h3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Campus<span>Pulse</span></a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
+        <a href="index.html#directory">Explore campus</a>
+        <a href="index.html#recommendations">For you</a>
+        <a href="report.html">Report</a>
+        <a href="dashboard.html" aria-current="page">Dashboard</a>
+        <div class="account"><a href="login.html" class="sign-in">Sign in</a></div>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="rp-page" tabindex="-1">
+    <p class="eyebrow">LIVE FROM STUDENTS</p>
+    <div class="dash-head">
+      <h1>Campus conditions</h1>
+      <div class="dash-tools"><span id="updated" class="rp-fineprint" aria-live="off"></span><button type="button" class="secondary-button" id="refresh">Refresh</button></div>
+    </div>
+    <p id="dash-status" class="rp-muted" role="status" aria-live="polite"></p>
+    <div id="error" class="rp-card rp-error-card" role="alert" hidden><p id="error-text" class="rp-error"></p><button type="button" class="secondary-button" id="retry">Try again</button></div>
+    <div id="dashboard" aria-busy="true">
+      <section class="stats" id="stats" aria-label="Summary"></section>
+      <div class="dash-grid">
+        <section class="rp-card" aria-labelledby="cond-title"><h2 class="rp-title" id="cond-title">Reported conditions</h2><p class="rp-fineprint">Share of active reports by how favorable the reported condition is.</p><div id="conditions" class="chart"></div></section>
+        <section class="rp-card" aria-labelledby="cat-title"><h2 class="rp-title" id="cat-title">Estimated status by category</h2><p class="rp-fineprint">Number of resources in each estimated status.</p><div id="categories" class="chart"></div></section>
+        <section class="rp-card" aria-labelledby="fav-title"><h2 class="rp-title" id="fav-title">Looking good right now</h2><div id="favorable"></div></section>
+        <section class="rp-card" aria-labelledby="unfav-title"><h2 class="rp-title" id="unfav-title">Needs attention</h2><div id="unfavorable"></div></section>
+        <section class="rp-card rp-wide" aria-labelledby="latest-title"><h2 class="rp-title" id="latest-title">Latest reports</h2><div id="latest"></div></section>
+      </div>
+    </div>
+    <noscript><p class="rp-error">Please enable JavaScript to view the dashboard.</p></noscript>
+  </main>
+</body>
+</html>

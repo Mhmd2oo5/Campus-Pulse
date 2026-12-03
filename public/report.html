@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174f3b">
+  <title>Report and validate · Campus Pulse</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/directory.css">
+  <link rel="stylesheet" href="css/reports.css">
+  <script type="module" src="js/shell.mjs"></script>
+  <script type="module" src="js/report-page.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Campus Pulse home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M4 17h6l4-10 5 18 4-11 2 3h3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Campus<span>Pulse</span></a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <nav class="site-navigation" id="site-navigation" aria-label="Main navigation">
+        <a href="index.html#directory">Explore campus</a>
+        <a href="index.html#recommendations">For you</a>
+        <a href="report.html" aria-current="page">Report</a>
+        <a href="dashboard.html">Dashboard</a>
+        <div class="account"><a href="login.html" class="sign-in">Sign in</a></div>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="rp-page" tabindex="-1">
+    <p class="eyebrow">CAMPUS CONDITIONS</p>
+    <h1 id="page-title">Report a resource</h1>
+    <p class="rp-lead" id="page-sub"></p>
+    <div id="content"><p class="rp-muted" role="status">Loading…</p></div>
+    <noscript><p class="rp-error">Please enable JavaScript to view and submit reports.</p></noscript>
+  </main>
+</body>
+</html>
