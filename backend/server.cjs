@@ -210,15 +210,23 @@ app.use("/api/resources", require("./routes/resources.cjs").createResourceRouter
 app.use("/api", require("./routes/reporting.cjs"));
 app.use(require("./routes/passwordReset.cjs"));
 
-app.listen(PORT, () => {
-  console.log(`Campus Pulse server listening on http://localhost:${PORT}`);
-});
+async function cleanupExpiredRecords() {
+  if (typeof cleanupExpiredUnverifiedUsers === "function") {
+    await cleanupExpiredUnverifiedUsers();
+  }
+  await pool.query("DELETE FROM sessions WHERE expires_at <= NOW()");
+}
 
-setInterval(() => {
-  cleanupExpiredUnverifiedUsers().catch((err) => {
-    console.error("Expired unverified user cleanup error:", err);
+if (!process.env.VERCEL) {
+  setInterval(() => {
+    cleanupExpiredRecords().catch((err) => {
+      console.error("Expired record cleanup error:", err);
+    });
+  }, 60 * 1000);
+
+  app.listen(PORT, () => {
+    console.log(`Campus Pulse server listening on http://localhost:${PORT}`);
   });
-  pool.query("DELETE FROM sessions WHERE expires_at <= NOW()").catch((err) => {
-    console.error("Expired session cleanup error:", err);
-  });
-}, 60 * 1000);
+}
+
+module.exports = app;
