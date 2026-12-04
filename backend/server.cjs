@@ -202,6 +202,28 @@ app.use((req, res, next) => {
   next();
 });
 
+const PROTECTED_PAGES = new Set([
+  "/",
+  "/index.html",
+  "/dashboard.html",
+  "/main.html",
+  "/report.html",
+  "/admin.html"
+]);
+
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  if (!PROTECTED_PAGES.has(req.path)) return next();
+
+  if (!req.userId) {
+    return res.redirect(302, "/login.html");
+  }
+  if (req.path === "/admin.html" && !req.currentUser?.isAdmin) {
+    return res.redirect(302, "/index.html");
+  }
+  return next();
+});
+
 app.use(express.static(publicDir));
 app.use(authRoutes);
 app.use(adminRoutes);

@@ -1,6 +1,15 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" }
+    {
+      "source": "/",
+      "missing": [{ "type": "cookie", "key": "cp_session" }],
+      "destination": "/login.html"
+    },
+    {
+      "source": "/(index|dashboard|main|report|admin)\\.html",
+      "missing": [{ "type": "cookie", "key": "cp_session" }],
+      "destination": "/login.html"
+    }
   ]
 }
