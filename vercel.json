@@ -1,6 +1,7 @@
 {
   "version": 2,
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
     {
       "source": "/",
       "missing": [{ "type": "cookie", "key": "cp_session" }],
