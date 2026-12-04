@@ -80,7 +80,7 @@ function card(resource, compact = false) {
       <p class="resource-location">${icon('pin')}${escape(resource.location)}</p>
       <div class="feature-list">${resource.features.slice(0, 2).map(feature => `<span>${escape(feature)}</span>`).join('')}</div>
       <p class="estimate-freshness">${freshness}</p>
-      ${compact ? `<p class="match-explanation">${resource.matchScore == null ? 'Unranked · Unknown is not favorable' : `Match ${resource.matchScore}/100 · ${resource.preferenceShare}% selected-condition share + favorable score ${estimate.score}/100`}</p>` : ''}
+      ${compact ? `<p class="match-explanation">${resource.matchScore == null ? 'Unranked · Unknown is not favorable' : `Match ${resource.matchScore}/100 · ${resource.preferenceShare}% support for your preference · overall conditions ${estimate.score}/100`}</p>` : ''}
       <div class="card-bottom"><span class="status-pill status-${estimate.status.toLowerCase()}">Estimated: ${escape(estimate.estimatedCondition || estimate.status)}</span><button type="button" class="text-button" data-details="${escape(resource.id)}" aria-label="View details for ${escape(resource.name)}">View details</button></div>
     </div></article>`;
 }
@@ -94,9 +94,8 @@ function render() {
   $('#resource-grid').setAttribute('aria-busy', String(loadState === 'loading'));
   $('#resource-grid').innerHTML = filtered.map(resource => card(resource)).join('');
   $('#result-count').textContent = ready ? `${filtered.length}${sample ? ' sample' : ''} ${filtered.length === 1 ? 'resource' : 'resources'}${filters.building ? ` in ${filters.building}` : ''}${filters.query ? ` matching “${filters.query}”` : ''}` : loadState === 'loading' ? 'Loading resources…' : 'Resources unavailable';
-  $('#source-title').textContent = sample ? 'Sample preview.' : 'Campus resources.';
-  $('#source-description').textContent = sample ? 'These examples are not live campus records. Conditions and opening hours have not been verified.' : 'Listings come from the campus database. Estimates use recent reports and community validation; they are not guaranteed availability.';
-  $('#status-feedback').textContent = sample ? 'Sample preview has no live conditions.' : statusState === 'loading' ? 'Loading current conditions…' : statusState === 'error' ? 'Current conditions could not be refreshed. Estimates are Unknown until a successful refresh.' : 'Report-based estimates refresh every minute. Unknown is not favorable.';
+  $('#sample-directory-notice').hidden = !sample;
+  $('#status-feedback').textContent = sample ? 'Sample resources have no live conditions.' : statusState === 'loading' ? 'Loading current conditions…' : statusState === 'error' ? 'Current conditions couldn’t be refreshed. Estimates are Unknown until a successful refresh.' : 'Estimates refresh every minute. Unknown means no current estimate.';
   $('#retry-status').hidden = sample || statusState !== 'error';
   $('#footer-source').textContent = `Campus resource directory${sample ? ' · Sample preview' : ''}`;
   $('#reload-resources').hidden = sample;
@@ -277,14 +276,14 @@ function renderDetails(resource) {
   $('#dialog-hours').textContent = resource.openingHours;
   $('#dialog-condition').textContent = resource.condition;
   $('#dialog-active').textContent = resource.source === 'sample' ? 'Active in sample directory' : 'Active';
-  $('#dialog-condition-note').textContent = resource.condition === 'Unknown' ? 'No current condition has been supplied.' : 'From the resource record. Report freshness is unavailable; this condition may be out of date.';
+  $('#dialog-condition-note').textContent = resource.condition === 'Unknown' ? 'No current condition has been supplied.' : 'This condition may be out of date. Check recent reports before visiting.';
   const coordinates = Number.isFinite(resource.latitude) && Number.isFinite(resource.longitude);
   $('#dialog-coordinates-fact').hidden = !coordinates;
   $('#dialog-coordinates').textContent = coordinates ? `${resource.latitude}, ${resource.longitude}` : '';
   $('#dialog-note').textContent = resource.source === 'sample' ? 'Example information only. Confirm campus details before visiting.' : 'Resource information may change. Confirm campus details before visiting.';
   reportsPanel?.destroy();
   reportsPanel = null;
-  if (resource.source === 'sample') $('#dialog-reports').textContent = 'Sample preview only. No reports can be submitted for sample resources.';
+  if (resource.source === 'sample') $('#dialog-reports').textContent = 'Sample resource. Reporting is unavailable.';
   else reportsPanel = mountReportsPanel($('#dialog-reports'), resource.id);
   updateOpenEstimate();
   $('#dialog-features').replaceChildren(...resource.features.map(feature => {

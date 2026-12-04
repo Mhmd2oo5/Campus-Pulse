@@ -9,7 +9,7 @@ export function createAdminSource(api = {}, { timeoutMs = 10000 } = {}) {
   const data = previewData();
   let authorized = false, nextId = data.resources.length + 1;
   const copy = value => structuredClone(value);
-  const failure = () => new AdminError('unavailable', 'This server action is unavailable. No preview change was made.');
+  const failure = () => new AdminError('unavailable', 'This action is unavailable right now.');
   const can = action => preview || (authorized && typeof api[action] === 'function');
   async function invoke(action, args, signal) {
     if (typeof api[action] !== 'function') throw failure();
@@ -35,7 +35,7 @@ export function createAdminSource(api = {}, { timeoutMs = 10000 } = {}) {
     const session = await invoke('getSession', [], signal);
     let admin = false;
     try { admin = !!session && readFlag(session.is_admin); } catch { /* fail closed */ }
-    if (!admin) throw new AdminError('forbidden', 'An authenticated administrator session is required. Demo sign-in does not grant admin access.');
+    if (!admin) throw new AdminError('forbidden', 'Administrator access is required. Please sign in with an administrator account.');
     // Both collections must load before enabling any mutation controls.
     const [resources, reports] = await Promise.all([
       invoke('getAllResources', [{ includeInactive: true }], signal),

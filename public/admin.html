@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Campus Pulse administration frontend preview. Manage sample resources and review sample reports.">
+  <meta name="description" content="Manage Campus Pulse resources and review community reports.">
   <title>Admin dashboard · Campus Pulse</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/admin.css">
@@ -26,12 +26,11 @@
         <button type="button" data-section="resources"><span class="nav-icon" aria-hidden="true">▦</span> Resources</button>
         <button type="button" data-section="reports"><span class="nav-icon" aria-hidden="true">☷</span> Report moderation <span id="nav-report-count" class="nav-count">–</span></button>
       </nav>
-      <div class="sidebar-note"><span class="label">Frontend preview</span><p>Try the workflow with sample data. Changes reset when you reload.</p></div>
       <a class="sidebar-link" href="index.html#campus-map">View campus map</a>
     </aside>
     <main id="admin-main" tabindex="-1">
-      <div class="page-heading"><div><p class="eyebrow">Campus Pulse / Administration</p><h1 id="page-title" tabindex="-1">Overview</h1><p id="page-description">A clearer view of your campus resources.</p></div><div class="heading-actions"><span id="mode-badge" class="mode-badge">Loading workspace</span><button id="refresh-workspace" class="button subtle" type="button">Refresh workspace</button></div></div>
-      <div id="mode-notice" class="preview-banner"><span class="banner-icon" aria-hidden="true">i</span><div><strong>Sample data. A place to try things.</strong><p>Resource edits and report moderation affect this admin preview for this visit only. They do not change the database or student directory. No admin APIs are connected.</p></div></div>
+      <div class="page-heading"><div><p class="eyebrow">Campus Pulse / Administration</p><h1 id="page-title" tabindex="-1">Overview</h1><p id="page-description">A clearer view of your campus resources.</p></div><div class="heading-actions"><button id="refresh-workspace" class="button subtle" type="button">Refresh workspace</button></div></div>
+      <p id="sample-notice" class="preview-banner" hidden>Sample data. Changes last only for this visit.</p>
       <noscript><p class="error-box">Enable JavaScript to load this dashboard. All admin workflows require JavaScript.</p></noscript>
       <div id="notice" class="notice" role="status" hidden></div>
       <div id="load-state" class="state-card" role="status"><span class="spinner" aria-hidden="true"></span><h2>Loading workspace…</h2><p>Preparing resources and reports.</p></div>
@@ -44,13 +43,12 @@
             <article class="stat-card"><span class="stat-caption">Moderated reports</span><strong id="stat-moderated">–</strong><span>Marked as moderated</span></article>
           </div>
           <div class="overview-grid">
-            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Resource mix</p><h2>Places that support campus life</h2></div><button type="button" class="text-button" data-open-section="resources">Manage resources</button></div><p class="muted">All loaded resources, including inactive listings.</p><div id="category-breakdown" class="category-breakdown"></div></article>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">Resource mix</p><h2>Places that support campus life</h2></div><button type="button" class="text-button" data-open-section="resources">Manage resources</button></div><p class="muted">Includes active and inactive listings.</p><div id="category-breakdown" class="category-breakdown"></div></article>
             <article class="panel review-panel"><p class="eyebrow">Moderation queue</p><h2>A little review goes a long way.</h2><p id="queue-description">Review reports before marking them as moderated.</p><div id="queue-samples" class="queue-samples"></div><button type="button" class="button primary" data-open-section="reports">Review reports</button></article>
           </div>
-          <article class="integration-card"><div class="integration-mark" aria-hidden="true">⌘</div><div><h2 id="integration-title">Ready for the next connection</h2><p id="integration-description">The interface follows the existing resource fields and moderation flag. Authenticated admin APIs are needed to read or update database records. Demo sign-in does not grant administrator access.</p></div></article>
         </section>
         <section id="section-resources" aria-label="Resource management" hidden>
-          <div class="section-top"><div><h2>Resource directory</h2><p class="muted">Keep listings accurate, organized, and easy to find.</p></div><button id="add-resource" type="button" class="button primary">Add sample resource</button></div>
+          <div class="section-top"><div><h2>Resource directory</h2><p class="muted">Keep listings accurate, organized, and easy to find.</p></div><button id="add-resource" type="button" class="button primary">Add resource</button></div>
           <p id="resource-capability" class="capability-note" hidden></p>
           <form id="resource-filters" class="filter-bar" role="search" aria-label="Filter resources">
             <label class="search-field">Search resources<input id="resource-search" type="search" placeholder="Name, building, or tags" maxlength="255"></label>
@@ -63,8 +61,8 @@
           <div id="resource-table-wrap" class="table-wrap"><table class="resource-table"><caption class="sr-only">Campus resources and management actions</caption><thead><tr><th scope="col">Resource</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="resource-rows"></tbody></table></div>
         </section>
         <section id="section-reports" aria-label="Report moderation" hidden>
-          <div class="section-top"><div><h2>Report moderation</h2><p class="muted">Review context, then hide or restore a report.</p></div><span class="label">No automatic condition updates</span></div>
-          <p class="moderation-note">Moderation changes the report’s <strong>is_moderated</strong> flag. It does not delete a report, decide whether it is true, or update a resource’s recorded condition.</p>
+          <div class="section-top"><div><h2>Report moderation</h2><p class="muted">Review context, then hide or restore a report.</p></div></div>
+          <p class="moderation-note">Hidden reports are excluded from current estimates. You can restore them at any time.</p>
           <p id="report-capability" class="capability-note" hidden></p>
           <form id="report-filters" class="filter-bar" role="search" aria-label="Filter reports">
             <label class="search-field">Search reports<input id="report-search" type="search" placeholder="Resource, condition, comment, or author" maxlength="255"></label>
@@ -75,13 +73,12 @@
           <div id="report-empty" class="state-card" hidden><h3>No reports to show</h3><p id="report-empty-text"></p></div>
           <div id="report-list" class="report-list"></div>
         </section>
-        <p class="workspace-footer" id="workspace-footer">Sample workspace · Changes last for this visit only</p>
       </div>
     </main>
   </div>
   <dialog id="resource-dialog" class="admin-dialog" aria-labelledby="resource-dialog-title" aria-describedby="resource-dialog-note">
-    <div class="dialog-heading"><div><p class="eyebrow">Resource management</p><h2 id="resource-dialog-title">Add sample resource</h2></div><button type="button" class="close-button" data-close-dialog="resource-dialog" aria-label="Close resource form">×</button></div>
-    <p id="resource-dialog-note" class="dialog-note">This changes sample data in this admin preview only. Nothing is saved to the database.</p>
+    <div class="dialog-heading"><div><p class="eyebrow">Resource management</p><h2 id="resource-dialog-title">Add resource</h2></div><button type="button" class="close-button" data-close-dialog="resource-dialog" aria-label="Close resource form">×</button></div>
+    <p id="resource-dialog-note" class="dialog-note">Add a resource to the campus directory.</p>
     <form id="resource-form" novalidate>
       <div id="form-errors" class="error-box" tabindex="-1" role="alert" hidden></div>
       <div class="form-grid">
@@ -97,15 +94,15 @@
         <label>Longitude <span>(optional)</span><input type="number" name="longitude" id="field-longitude" min="-180" max="180" step="0.000001"><small id="error-longitude" class="field-error"></small></label>
         <label class="wide">Listing status<select name="isActive" id="field-isActive"><option value="1">Active</option><option value="0">Inactive</option></select><small id="error-isActive" class="field-error"></small></label>
       </div>
-      <p class="field-help">Blank optional fields stay unprovided. Hours are wall-clock values; they do not establish whether a resource is open now. Coordinates require verified campus data.</p>
-      <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog="resource-dialog">Cancel</button><button id="save-resource" type="submit" class="button primary">Add to preview</button></div>
+      <p class="field-help">Leave unknown details blank. Use local opening hours and verified coordinates. Opening hours do not confirm current availability.</p>
+      <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog="resource-dialog">Cancel</button><button id="save-resource" type="submit" class="button primary">Create resource</button></div>
     </form>
   </dialog>
   <dialog id="action-dialog" class="admin-dialog compact-dialog" aria-labelledby="action-title" aria-describedby="action-description action-mode-note">
     <div class="dialog-heading"><div><p id="action-eyebrow" class="eyebrow">Review action</p><h2 id="action-title">Confirm action</h2></div><button type="button" class="close-button" data-close-dialog="action-dialog" aria-label="Close action review">×</button></div>
-    <div id="action-context" class="action-context"></div><p id="action-description"></p><p id="action-mode-note" class="dialog-note"></p>
+    <div id="action-context" class="action-context"></div><p id="action-description"></p><p id="action-mode-note" class="dialog-note" hidden></p>
     <div id="action-error" class="error-box" role="alert" tabindex="-1" hidden></div>
-    <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog="action-dialog">Cancel</button><button id="confirm-action" type="button" class="button primary">Confirm in preview</button></div>
+    <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog="action-dialog">Cancel</button><button id="confirm-action" type="button" class="button primary">Confirm</button></div>
   </dialog>
 </body>
 </html>

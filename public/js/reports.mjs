@@ -129,7 +129,7 @@ export function mountReportsPanel(root, resourceId, { onLoaded } = {}) {
       ]),
       el('div', { class: 'rp-actions' }, [submit]),
       message,
-      el('p', { class: 'rp-fineprint', text: `One report per resource every ${data.duplicateWindowMinutes} minutes. The server checks this rule.` }),
+      el('p', { class: 'rp-fineprint', text: `You can report on each resource once every ${data.duplicateWindowMinutes} minutes.` }),
     ]);
 
     function show(text, kind) {

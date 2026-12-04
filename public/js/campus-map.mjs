@@ -78,7 +78,7 @@ export function createCampusMap({ onSelectBuilding, onClearOtherFilters }) {
       }
 
       $('#map-selection-title').textContent = selection.building || 'Choose a building.';
-      $('#map-selection-description').textContent = !ready ? 'Building resources will appear when the directory is ready.' : selection.building ? `${selection.matches.length} of ${selection.total} listed resources match your current filters.` : 'Select a building on the sample layout to see its resources and filter the directory.';
+      $('#map-selection-description').textContent = !ready ? 'Building resources will appear when the directory is ready.' : selection.building ? `${selection.matches.length} of ${selection.total} listed resources match your current filters.` : 'Select a building to see its resources and filter the directory.';
       $('#map-clear-building').hidden = !selection.building;
       $('#map-view-directory').hidden = !ready || !selection.building;
       $('#map-clear-other-filters').hidden = !ready || !selection.building || !hasOtherFilters;

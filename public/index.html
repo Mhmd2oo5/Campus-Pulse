@@ -54,8 +54,8 @@
       <div class="category-grid" id="category-grid"></div>
     </section>
     <section id="campus-map" class="campus-map-section" aria-labelledby="map-title">
-      <div class="section-heading"><div><p class="eyebrow">A CAMPUS TO EXPLORE</p><h2 id="map-title">Explore a little closer.</h2><p>Select a building to find its resources.</p></div><span class="map-preview-label">Sample locations</span></div>
-      <p class="map-layout-note" id="map-layout-note"><strong>Sample campus layout.</strong> Building positions are illustrative, not real campus locations. Counts show active directory listings, not live availability.</p>
+      <div class="section-heading"><div><p class="eyebrow">A CAMPUS TO EXPLORE</p><h2 id="map-title">Explore a little closer.</h2><p>Select a building to find its resources.</p></div><span class="map-preview-label">Illustrative map</span></div>
+      <p class="map-layout-note" id="map-layout-note"><strong>Illustrative campus map.</strong> Building positions are not verified locations. Counts show listed resources, not live availability.</p>
       <div class="campus-map-layout">
         <div class="campus-map-visual">
           <div class="map-visual-header"><span class="map-label">CAMPUS PULSE · ILLUSTRATED MAP</span><p id="map-summary" role="status" aria-live="polite">Loading buildings…</p></div>
@@ -73,7 +73,7 @@
     </section>
     <section id="directory" class="directory-section" aria-labelledby="directory-title">
       <div class="section-heading"><div><p class="eyebrow">EXPLORE YOUR CAMPUS</p><h2 id="directory-title" tabindex="-1">A place for every plan.</h2><p>Discover spaces that help you do your thing.</p></div><a class="underlined-link" href="#recommendations">Help me choose</a></div>
-      <div class="preview-notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong id="source-title">Campus resources.</strong> <span id="source-description">Loading the campus directory and report-based estimates.</span></p></div>
+      <p id="sample-directory-notice" class="preview-notice" hidden>Sample resources. Details and conditions are not verified campus information.</p>
       <p id="status-feedback" class="condition-note" role="status"></p><button id="retry-status" type="button" class="text-button" hidden>Retry current conditions</button>
       <div class="directory-toolbar"><div class="filter-group" id="category-filters" role="group" aria-label="Filter by resource category"></div><button type="button" class="text-button clear-filters" id="clear-filters" hidden>Clear filters</button></div>
       <div class="building-filter-row"><label for="building-filter">Building</label><select id="building-filter"><option value="">All buildings</option></select><button type="button" class="text-button" id="clear-building" hidden>Clear building</button><a href="#campus-map">Choose on map</a></div>
@@ -90,13 +90,13 @@
         <label for="recommendation-location">Preferred building</label><select id="recommendation-location"><option value="all">Any building</option></select>
         <label for="recommendation-preference">Your preference</label><select id="recommendation-preference"></select>
       </div><p class="recommendation-note">Ranked by your selected condition and recent community reports. Unknown conditions stay last.</p></div>
-      <div class="recommendation-results"><p class="recommendation-status" id="recommendation-status" role="status" aria-live="polite"></p><div class="recommendation-grid" id="recommendation-grid"></div><p class="recommendation-explanation">Match score: 70% of the report weight supporting your selected condition, plus 30% overall favorable score. Reports expire after 120 minutes; confidence and recency are shown for each place.</p></div>
+      <div class="recommendation-results"><p class="recommendation-status" id="recommendation-status" role="status" aria-live="polite"></p><div class="recommendation-grid" id="recommendation-grid"></div><p class="recommendation-explanation">Your match combines your preferred condition (70%) with overall conditions (30%). Only reports from the last 120 minutes count; check each place’s freshness and confidence.</p></div>
     </section>
     <section class="closing-note" aria-label="About Campus Pulse"><span class="closing-icon" aria-hidden="true">✳</span><div><h2>Good days start with the right place.</h2><p>Campus Pulse brings the spaces around you a little closer.</p></div><a href="#directory" class="secondary-button">Explore campus</a></section>
   </main>
-  <footer class="site-footer"><a class="brand footer-brand" href="index.html">Campus<span>Pulse</span></a><p>For the spaces between classes.</p><span id="footer-source">Campus resource directory · Sample preview</span><a href="admin.html">Admin preview</a></footer>
+  <footer class="site-footer"><a class="brand footer-brand" href="index.html">Campus<span>Pulse</span></a><p>For the spaces between classes.</p><span id="footer-source">Campus resource directory</span></footer>
   <dialog id="resource-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
-    <div class="dialog-image"><img id="dialog-art" src="assets/library.svg" alt="" width="600" height="320"><button type="button" class="dialog-close" id="dialog-close" aria-label="Close resource details">×</button><span class="sample-badge" id="dialog-badge">Sample resource</span></div>
+    <div class="dialog-image"><img id="dialog-art" src="assets/library.svg" alt="" width="600" height="320"><button type="button" class="dialog-close" id="dialog-close" aria-label="Close resource details">×</button><span class="sample-badge" id="dialog-badge">Resource illustration</span></div>
     <div class="dialog-body">
       <p class="eyebrow" id="dialog-category"></p><h2 id="dialog-title"></h2><p class="dialog-location" id="dialog-location"></p>
       <div id="dialog-state" class="data-state" role="status" hidden><p id="dialog-message"></p><button type="button" class="secondary-button" id="retry-details" hidden>Try details again</button></div>
@@ -105,7 +105,7 @@
         <dl class="detail-facts"><div><dt>Estimated condition</dt><dd id="dialog-condition">Unknown</dd></div><div><dt>Opening hours</dt><dd id="dialog-hours">Not provided</dd></div><div><dt>Capacity</dt><dd id="dialog-capacity"></dd></div><div><dt>Directory status</dt><dd id="dialog-active"></dd></div><div id="dialog-coordinates-fact" hidden><dt>Coordinates</dt><dd id="dialog-coordinates"></dd></div></dl>
         <p class="condition-note" id="dialog-condition-note"></p>
         <div id="dialog-reports" aria-label="Resource reports"></div>
-        <button type="button" class="primary-button" id="dialog-save" aria-pressed="false">Save this resource</button><p class="dialog-note" id="dialog-note">Example information only. Confirm campus details before visiting.</p>
+        <button type="button" class="primary-button" id="dialog-save" aria-pressed="false">Save this resource</button><p class="dialog-note" id="dialog-note">Confirm campus details before visiting.</p>
       </div>
     </div>
   </dialog>

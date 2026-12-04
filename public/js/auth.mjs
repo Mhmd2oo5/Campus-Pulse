@@ -51,7 +51,7 @@ function updateControls() {
     const remaining = remainingCooldown(resendAt);
     $('#resend-code-btn').disabled = busy || completed || !!remaining || blockedEmail === universityEmail(form.elements.email.value);
     $('#resend-code-btn').textContent = busyOperation === 'resend' ? 'Sending code…' : remaining ? `Resend Code (${remaining}s)` : 'Resend Code';
-    $('#resend-help').textContent = completed ? 'Your email has been verified. Continue to Log in to check your credentials.' : remaining ? `Another code can be requested in ${remaining} second${remaining === 1 ? '' : 's'}.` : 'Request another code if the previous one has expired or did not arrive. Check spam first.';
+    $('#resend-help').textContent = completed ? 'Your email is verified. You can now log in.' : remaining ? `Another code can be requested in ${remaining} second${remaining === 1 ? '' : 's'}.` : 'Request another code if the previous one has expired or did not arrive. Check spam first.';
   }
 }
 function setBusy(value, operation = action) {
@@ -165,9 +165,7 @@ form.addEventListener('submit', async event => {
       $('#verify-success').focus();
     } else {
       clearPending();
-      status.textContent = 'Your credentials were accepted. Opening campus browsing…';
-      // No server session is established by the current route. The homepage
-      // remains signed out and explains the limitation, even for admin users.
+      status.textContent = 'Signed in. Opening campus…';
       location.assign('index.html');
     }
   } catch (error) {

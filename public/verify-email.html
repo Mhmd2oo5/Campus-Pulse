@@ -25,14 +25,14 @@
       <div class="form-group">
         <label for="verify-code">6-digit verification code</label>
         <input type="text" id="verify-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="123456" aria-describedby="verify-code-help error-verify-code">
-        <small id="verify-code-help" class="field-help">Use the newest code. Incorrect attempts are limited by the server.</small><small id="error-verify-code" class="field-error"></small>
+        <small id="verify-code-help" class="field-help">Use the newest code. Verification attempts are limited.</small><small id="error-verify-code" class="field-error"></small>
       </div>
       <p id="verify-status" class="auth-status" role="status"></p>
       <button type="submit" class="btn">Verify email</button>
     </form>
     <button type="button" id="resend-code-btn" class="btn btn-secondary resend-button" aria-describedby="resend-help">Resend Code</button>
     <p id="resend-help" class="field-help resend-help">Request another code if the previous one has expired or did not arrive. Check spam first.</p>
-    <div id="verify-success" class="auth-success" tabindex="-1" hidden><strong>Email verified.</strong><p>Verification does not sign you in. You can now check your credentials.</p><a href="login.html">Continue to Log in</a></div>
+    <div id="verify-success" class="auth-success" tabindex="-1" hidden><strong>Email verified.</strong><p>You can now log in to Campus Pulse.</p><a href="login.html">Continue to Log in</a></div>
     <p class="switch-link"><a href="login.html">Back to Log in</a> · <a href="signup.html">Sign up</a></p>
     <p class="switch-link"><a href="index.html">Explore campus resources</a></p>
   </main>
