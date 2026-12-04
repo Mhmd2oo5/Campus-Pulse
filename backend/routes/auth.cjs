@@ -329,7 +329,7 @@ router.post("/api/auth/login", async (req, res) => {
     }
 
     if (typeof res.setSessionUser === "function") {
-      res.setSessionUser(userRecord.id);
+      await res.setSessionUser(userRecord.id);
     }
 
     const { password_hash, verification_code_hash, ...safeUser } = userRecord;
@@ -376,8 +376,8 @@ router.get("/api/auth/me", async (req, res) => {
 });
 
 // POST /api/auth/logout
-router.post("/api/auth/logout", (req, res) => {
-  if (typeof res.clearSessionUser === "function") res.clearSessionUser();
+router.post("/api/auth/logout", async (req, res) => {
+  if (typeof res.clearSessionUser === "function") await res.clearSessionUser();
   return res.status(200).json({ message: "Logged out." });
 });
 
